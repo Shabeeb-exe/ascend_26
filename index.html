@@ -679,8 +679,10 @@
             </div>
             <div class="mt-5 flex flex-wrap gap-2.5 no-print">
               <button type="button" id="stPrintBtn" class="btn-gold px-5 py-2.5 text-xs sm:text-sm is-hidden">Print / Save Pass</button>
+              <button type="button" id="stPayNowBtn" class="btn-gold px-5 py-2.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 is-hidden">💳 Complete Payment / View QR ↗</button>
               <button type="button" id="stRefreshBtn" class="btn-outline px-5 py-2.5 text-xs sm:text-sm">Refresh status</button>
               <a id="stHelpBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-outline px-5 py-2.5 text-xs sm:text-sm is-hidden">Contact the desk on WhatsApp ↗</a>
+              <button type="button" id="stNewRegBtn" class="btn-outline px-4 py-2.5 text-xs sm:text-sm">New Registration ＋</button>
             </div>
           </div>
         </div>
@@ -744,8 +746,8 @@
 
               <!-- Real Scannable UPI QR Code Image or Container -->
               <div class="flex justify-center mb-2">
-                <div class="p-3.5 bg-white rounded-2xl shadow-xl inline-block">
-                  <div id="upiQrContainer" role="img" aria-label="UPI payment QR code" class="w-44 h-44 sm:w-48 sm:h-48" style="color:#000;"></div>
+                <div class="p-3 bg-white rounded-2xl shadow-xl inline-block" style="background:#ffffff;">
+                  <div id="upiQrContainer" role="img" aria-label="UPI payment QR code" class="w-48 h-48 sm:w-52 sm:h-52 flex items-center justify-center overflow-hidden" style="width:192px; height:192px; min-width:192px; min-height:192px; color:#000; background:#fff;"></div>
                 </div>
               </div>
 

@@ -708,8 +708,16 @@
 
   const delegateRegForm = document.getElementById('delegateRegForm');
   const regErrorBanner = document.getElementById('regErrorBanner');
-  let latestRefId = '';
-  let lastPayload = null;
+  const PAYLOAD_KEY = 'ascend26.lastPayload';
+  function persistLastPayload(p) {
+    try { localStorage.setItem(PAYLOAD_KEY, JSON.stringify(p)); } catch (err) {}
+  }
+  function recallLastPayload() {
+    try { return JSON.parse(localStorage.getItem(PAYLOAD_KEY) || 'null'); } catch (err) { return null; }
+  }
+
+  let lastPayload = recallLastPayload();
+  let latestRefId = (lastPayload && lastPayload.refId) || '';
 
   // Unique-enough reference ID (time-based + random), kept stable if the user edits & resubmits.
   function makeRefId() {
@@ -777,12 +785,23 @@
     const box = document.getElementById('upiQrContainer');
     if (!box) return;
     try {
+      if (typeof qrcode === 'undefined') throw new Error('qrcode lib missing');
       const qr = qrcode(0, 'M');
       qr.addData(text);
       qr.make();
-      box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+      // Generate clean <img> tag with data URI for 100% reliable mobile & desktop rendering
+      box.innerHTML = qr.createImgTag(5, 0);
+      const img = box.querySelector('img');
+      if (img) {
+        img.className = 'w-full h-full object-contain block mx-auto';
+        img.alt = 'UPI Payment QR Code';
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.display = 'block';
+      }
     } catch (err) {
-      box.textContent = 'QR unavailable — use the Pay button or UPI ID below.';
+      console.error('QR generation error:', err);
+      box.innerHTML = '<div class="p-3 text-xs text-red-600 font-medium text-center">QR unavailable — use the Pay button or UPI ID below.</div>';
     }
   }
 
@@ -1166,6 +1185,7 @@
       .filter(Boolean)
       .join('\n');
     lastPayload.__wa = waLines;
+    persistLastPayload(lastPayload);
 
     const passWaConfirm = document.getElementById('passWhatsappConfirmBtn');
     if (passWaConfirm) {
@@ -1318,20 +1338,35 @@
         if (utrEl) utrEl.focus();
         return;
       }
+      if (!lastPayload) {
+        lastPayload = recallLastPayload();
+      }
+      if (!lastPayload && latestRefId) {
+        lastPayload = {
+          refId: latestRefId,
+          submittedAt: new Date().toISOString(),
+          phone: document.getElementById('chkPhone')?.value || '',
+          paymentStatus: 'Paid by delegate — pending verification',
+          utr: utr
+        };
+      }
       if (lastPayload) {
         lastPayload.utr = utr;
         lastPayload.paymentStatus = 'Paid by delegate — pending verification';
-        lastPayload.__wa = lastPayload.__wa.replace('UTR / Txn ID: (see screenshot)', utr ? 'UTR / Txn ID: ' + utr : 'UTR / Txn ID: (see screenshot)');
+        if (lastPayload.__wa) {
+          lastPayload.__wa = lastPayload.__wa.replace('UTR / Txn ID: (see screenshot)', utr ? 'UTR / Txn ID: ' + utr : 'UTR / Txn ID: (see screenshot)');
+        }
+        persistLastPayload(lastPayload);
         syncToSheet(sheetPayloadOf(lastPayload));
         // Immediately render pending verification status so the delegate never sees an "unpaid" state
-        renderStatus(fallbackStatusFromPayload(lastPayload));
+        renderStatus(fallbackStatusFromPayload(lastPayload), true);
       }
 
       // Hide the payment gateway section
       document.getElementById('registrationPassSection').classList.add('is-hidden');
 
       // Populate status check inputs and persist in localStorage
-      const phoneToUse = lastPayload ? lastPayload.phone : '';
+      const phoneToUse = (lastPayload && lastPayload.phone) ? lastPayload.phone : (document.getElementById('chkPhone')?.value || '');
       rememberRegistration(latestRefId, phoneToUse);
       document.getElementById('chkRef').value = latestRefId;
       if (phoneToUse) document.getElementById('chkPhone').value = phoneToUse;
@@ -1342,7 +1377,7 @@
       document.getElementById('statusCheckSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
       // Run status check (auto-resolves from lastPayload if sheet write is in flight)
-      checkStatus(latestRefId, phoneToUse, false);
+      checkStatus(latestRefId, phoneToUse, false, true);
     });
   }
 
@@ -1381,13 +1416,85 @@
     chkMsg.classList.toggle('is-hidden', !text);
   }
 
-  function renderStatus(d) {
+  function openPaymentGatewayFor(d) {
+    if (!d) return;
+    latestRefId = d.refId;
+
+    const refId = d.refId;
+    const totalFee = Number(d.total) || 0;
+    const phone = d.phone || '';
+
+    // Reconstruct lastPayload if missing or mismatched
+    if (!lastPayload || lastPayload.refId !== refId) {
+      lastPayload = {
+        refId: refId,
+        submittedAt: new Date().toISOString(),
+        name: d.name || '',
+        email: d.email || '',
+        phone: phone,
+        college: d.college || '',
+        program: d.program || '',
+        year: d.year || '',
+        events: d.events || '',
+        feeBreakdown: d.breakdown || (d.events + (totalFee ? ' (₹' + totalFee + ')' : '')),
+        totalFee: totalFee,
+        teamMembers: d.team || '',
+        accommodation: d.accommodation || '',
+        dietary: d.dietary || '',
+        notes: '',
+        referralSource: '',
+        termsAccepted: 'Yes',
+        paymentStatus: 'Unpaid',
+        utr: d.utr || ''
+      };
+      persistLastPayload(lastPayload);
+    }
+
+    const upiLink =
+      'upi://pay?pa=' + SITE_CONFIG.upiId +
+      '&pn=' + encodeURIComponent(SITE_CONFIG.payeeName) +
+      '&am=' + totalFee + '.00&cu=INR&tn=' + encodeURIComponent('Reg_' + refId);
+
+    renderUpiQr(upiLink);
+
+    const upiRefDisplay = document.getElementById('upiRefDisplay');
+    if (upiRefDisplay) upiRefDisplay.textContent = refId;
+    const upiPayNowBtn = document.getElementById('upiPayNowBtn');
+    if (upiPayNowBtn) upiPayNowBtn.setAttribute('href', upiLink);
+    const upiIdDisplay = document.getElementById('upiIdDisplay');
+    if (upiIdDisplay) upiIdDisplay.textContent = SITE_CONFIG.upiId;
+    const upiAmountDisplay = document.getElementById('upiAmountDisplay');
+    if (upiAmountDisplay) upiAmountDisplay.textContent = '₹' + totalFee;
+    const passTotalFeeDisplay = document.getElementById('passTotalFeeDisplay');
+    if (passTotalFeeDisplay) passTotalFeeDisplay.textContent = '₹' + totalFee;
+
+    const passNameEl = document.getElementById('passName');
+    if (passNameEl) passNameEl.textContent = d.name || 'Delegate';
+    const passRefIdEl = document.getElementById('passRefId');
+    if (passRefIdEl) passRefIdEl.textContent = refId;
+
+    const utrInput = document.getElementById('utrInput');
+    if (utrInput) utrInput.value = d.utr || '';
+
+    const passWaHelp = document.getElementById('passWhatsappHelpBtn');
+    if (passWaHelp) {
+      passWaHelp.setAttribute('href', 'https://wa.me/' + SITE_CONFIG.coordinatorWhatsApp + '?text=' + encodeURIComponent('Hello ASCEND Desk, I need help with payment for Ref ID: ' + refId));
+    }
+
+    const passSection = document.getElementById('registrationPassSection');
+    if (passSection) {
+      passSection.classList.remove('is-hidden');
+      passSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function renderStatus(d, shouldScroll = true) {
     const banner = document.getElementById('stBanner');
     const tones = {
       confirmed: ['✅ REGISTRATION CONFIRMED — your payment is verified. Show this pass (with your college ID) at the ASCEND registration desk.', 'rgba(16,185,129,.12)', '#6EE7B7'],
       pending: ['⏳ Payment verification is under process by the ASCEND desk. Show this pass at the desk on arrival; once verified, your registration status will update to confirmed.', 'rgba(245,158,11,.12)', '#FCD34D'],
       unpaid: ['💳 Registration details saved. If you have already paid or submitted your UTR, payment verification is under process by the desk. If not, complete your UPI payment to proceed.', 'rgba(245,158,11,.12)', '#FCD34D'],
-      rejected: ['⚠️ We could not verify your payment. Please contact the ASCEND desk on WhatsApp with your payment screenshot.', 'rgba(239,68,68,.12)', '#FCA5A5']
+      rejected: ['⚠️ We could not verify your payment. Tap "Retry Payment" below to submit your payment details or contact the ASCEND desk on WhatsApp.', 'rgba(239,68,68,.12)', '#FCA5A5']
     };
     const t = tones[d.state] || tones.pending;
     banner.textContent = t[0];
@@ -1410,6 +1517,33 @@
     document.getElementById('stFee').textContent = '₹' + d.total;
     document.getElementById('stAccom').textContent = d.accommodation;
     document.getElementById('stPrintBtn').classList.toggle('is-hidden', d.state !== 'confirmed');
+
+    // Pay Now / Re-open Payment Gateway Button
+    const stPayNow = document.getElementById('stPayNowBtn');
+    if (stPayNow) {
+      if (d.state !== 'confirmed') {
+        stPayNow.classList.remove('is-hidden');
+        if (d.state === 'rejected') {
+          stPayNow.textContent = '💳 Retry Payment / View QR Code ↗';
+        } else if (d.state === 'unpaid') {
+          stPayNow.textContent = '💳 Complete Payment / View QR ↗';
+        } else {
+          stPayNow.textContent = '💳 View Payment QR & UTR Details ↗';
+        }
+        stPayNow.onclick = () => openPaymentGatewayFor(d);
+      } else {
+        stPayNow.classList.add('is-hidden');
+      }
+    }
+
+    const stNewReg = document.getElementById('stNewRegBtn');
+    if (stNewReg) {
+      stNewReg.onclick = () => {
+        document.getElementById('registrationPassSection')?.classList.add('is-hidden');
+        const formEl = document.getElementById('delegateRegForm');
+        if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }
 
     const help = document.getElementById('stHelpBtn');
     if (help) {
@@ -1441,7 +1575,14 @@
           const qr = qrcode(0, 'M');
           qr.addData(passLiveUrl);
           qr.make();
-          qrContainer.innerHTML = qr.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
+          qrContainer.innerHTML = qr.createImgTag(4, 0);
+          const img = qrContainer.querySelector('img');
+          if (img) {
+            img.className = 'w-full h-full object-contain block';
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.display = 'block';
+          }
           qrWrap.classList.remove('is-hidden');
         } catch (qrErr) {
           qrWrap.classList.add('is-hidden');
@@ -1452,12 +1593,14 @@
     }
 
     document.getElementById('statusResult').classList.remove('is-hidden');
-    setTimeout(() => {
-      document.getElementById('statusResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 150);
+    if (shouldScroll) {
+      setTimeout(() => {
+        document.getElementById('statusResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
   }
 
-  async function checkStatus(ref, phoneRaw, silent) {
+  async function checkStatus(ref, phoneRaw, silent, shouldScroll = true) {
     const phone = normalizePhone(phoneRaw);
     ref = String(ref).trim().toUpperCase().replace(/[\u2010-\u2015\u2212]/g, '-');
     document.getElementById('statusResult').classList.add('is-hidden');
@@ -1476,7 +1619,7 @@
         console.error('Status check HTTP error:', res.status, res.statusText);
         if (lastPayload && lastPayload.refId === ref) {
           chkNotice('');
-          renderStatus(fallbackStatusFromPayload(lastPayload));
+          renderStatus(fallbackStatusFromPayload(lastPayload), shouldScroll);
           rememberRegistration(ref, phone);
           return;
         }
@@ -1490,7 +1633,7 @@
         console.error('Status check parse error:', parseErr);
         if (lastPayload && lastPayload.refId === ref) {
           chkNotice('');
-          renderStatus(fallbackStatusFromPayload(lastPayload));
+          renderStatus(fallbackStatusFromPayload(lastPayload), shouldScroll);
           rememberRegistration(ref, phone);
           return;
         }
@@ -1502,11 +1645,11 @@
           d.state = 'pending';
         }
         chkNotice('');
-        renderStatus(d);
+        renderStatus(d, shouldScroll);
         rememberRegistration(ref, phone);
       } else if (lastPayload && lastPayload.refId === ref) {
         chkNotice('');
-        renderStatus(fallbackStatusFromPayload(lastPayload));
+        renderStatus(fallbackStatusFromPayload(lastPayload), shouldScroll);
         rememberRegistration(ref, phone);
       } else if (!silent) {
         document.getElementById('statusResult').classList.add('is-hidden');
@@ -1516,7 +1659,7 @@
       console.error('Status check network error:', err);
       if (lastPayload && lastPayload.refId === ref) {
         chkNotice('');
-        renderStatus(fallbackStatusFromPayload(lastPayload));
+        renderStatus(fallbackStatusFromPayload(lastPayload), shouldScroll);
         rememberRegistration(ref, phone);
         return;
       }
@@ -1528,7 +1671,7 @@
 
   document.getElementById('statusCheckForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    checkStatus(document.getElementById('chkRef').value, document.getElementById('chkPhone').value, false);
+    checkStatus(document.getElementById('chkRef').value, document.getElementById('chkPhone').value, false, true);
   });
   ['chkRef', 'chkPhone'].forEach((id) => {
     document.getElementById(id).addEventListener('input', () => {
@@ -1537,7 +1680,7 @@
     });
   });
   document.getElementById('stRefreshBtn').addEventListener('click', () => {
-    checkStatus(document.getElementById('chkRef').value, document.getElementById('chkPhone').value, false);
+    checkStatus(document.getElementById('chkRef').value, document.getElementById('chkPhone').value, false, true);
   });
   document.getElementById('stPrintBtn').addEventListener('click', () => {
     document.body.classList.add('print-status');
@@ -1566,14 +1709,14 @@
     switchView('register');
     document.getElementById('chkRef').value = urlPass.ref;
     if (urlPass.phone) document.getElementById('chkPhone').value = urlPass.phone;
-    checkStatus(urlPass.ref, urlPass.phone, false);
+    checkStatus(urlPass.ref, urlPass.phone, false, true);
   } else {
-    // After a page refresh, restore this delegate's status automatically from localStorage
+    // After a page refresh, restore this delegate's status automatically from localStorage without stealing scroll
     const saved = recallRegistration();
     if (saved && saved.ref) {
       document.getElementById('chkRef').value = saved.ref;
       document.getElementById('chkPhone').value = saved.phone || '';
-      checkStatus(saved.ref, saved.phone || '', true);
+      checkStatus(saved.ref, saved.phone || '', true, false);
     }
   }
 

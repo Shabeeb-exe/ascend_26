@@ -119,7 +119,22 @@ function doPost(e) {
       sh.getRange(r, 14).setNumberFormat('0');
       sh.getRange(r, COL.UTR).setNumberFormat('@').setValue(utr);
     } else {
-      values[0] = sh.getRange(rowIdx, 1).getValue() || now;
+      var existingRow = sh.getRange(rowIdx, 1, 1, HEADERS.length).getValues()[0];
+      values[0] = existingRow[0] || now;
+      if (!d.name && existingRow[2]) values[2] = existingRow[2];
+      if (!d.email && existingRow[3]) values[3] = existingRow[3];
+      if (!d.phone && existingRow[4]) values[4] = existingRow[4];
+      if (!d.college && existingRow[5]) values[5] = existingRow[5];
+      if (!d.program && existingRow[6]) values[6] = existingRow[6];
+      if (!d.year && existingRow[7]) values[7] = existingRow[7];
+      if (!d.events && existingRow[8]) values[8] = existingRow[8];
+      if (!d.teamMembers && existingRow[9]) values[9] = existingRow[9];
+      if (!d.accommodation && existingRow[10]) values[10] = existingRow[10];
+      if (!d.dietary && existingRow[11]) values[11] = existingRow[11];
+      if (!d.notes && existingRow[12]) values[12] = existingRow[12];
+      if (!d.totalFee && existingRow[13]) values[13] = existingRow[13];
+      if (!d.feeBreakdown && existingRow[14]) values[14] = existingRow[14];
+
       var alreadyVerified = String(sh.getRange(rowIdx, COL.VERIFIED).getValue()).toUpperCase() === 'YES';
       if (alreadyVerified) values[COL.STATUS - 1] = sh.getRange(rowIdx, COL.STATUS).getValue();
       sh.getRange(rowIdx, 1, 1, values.length).setValues([values]);   // never touches R–U
@@ -167,8 +182,9 @@ function status_(ref, phone) {
       return {
         found: true,
         state: v === 'YES' ? 'confirmed' : v === 'NO' ? 'rejected' : paid ? 'pending' : 'unpaid',
-        refId: r[1], name: r[2], college: r[5], program: r[6], year: r[7], events: r[8], team: r[9],
+        refId: r[1], name: r[2], email: r[COL.EMAIL_ADDR - 1], college: r[5], program: r[6], year: r[7], events: r[8], team: r[9],
         accommodation: r[10], dietary: r[11], total: r[13], breakdown: r[14],
+        utr: r[COL.UTR - 1],
         phone: rowPhone
       };
     }
