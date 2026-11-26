@@ -106,9 +106,9 @@ body {
 }
 
 .font-display {
-  font-family: 'Playfair Display', Georgia, serif;
-  letter-spacing: 0.01em;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-family: 'Sora', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
 }
 
 .font-tech {
@@ -399,16 +399,16 @@ select.input-field option {
 
 .logo-wordmark-text {
   fill: var(--logo-wordmark);
-  font-family: 'Playfair Display', Georgia, serif;
-  font-weight: 800;
+  font-family: 'Sora', sans-serif;
+  font-weight: 700;
   letter-spacing: 0.03em;
   transition: fill 0.35s ease;
 }
 
 .logo-26-text {
   fill: url(#ascendGoldGrad);
-  font-family: 'Playfair Display', Georgia, serif;
-  font-weight: 900;
+  font-family: 'Sora', sans-serif;
+  font-weight: 800;
   letter-spacing: 0.01em;
 }
 
@@ -561,7 +561,7 @@ select.input-field option {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Sora', sans-serif;
   font-weight: 700;
   font-size: 1rem;
   flex-shrink: 0;
