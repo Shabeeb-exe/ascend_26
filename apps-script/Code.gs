@@ -25,7 +25,7 @@
 // ---------- SETTINGS (edit here) ----------
 var EVENT_DATES_TEXT = 'January 18 & 19, 2027 (tentative — final dates will be confirmed)';
 var SITE_URL = 'https://ascend26.vercel.app/#register';
-var BANNER_IMG_URL = 'https://ascend26.vercel.app/og-image.png';
+var BANNER_IMG_URL = 'https://ascend26.vercel.app/assets/email-banner.png';
 var LOGO_IMG_URL = 'https://ascend26.vercel.app/apple-touch-icon.png';
 
 // Delegate Helpdesk WhatsApp:
@@ -608,7 +608,10 @@ function buildPassPdfHtml_(d) {
       '<div class="pass-container">' +
         '<table class="top-header" cellpadding="0" cellspacing="0" border="0">' +
           '<tr>' +
-            '<td>' +
+            '<td style="width:46px; vertical-align:middle; padding-right:12px;">' +
+              '<img src="' + LOGO_IMG_URL + '" width="42" height="42" style="width:42px; height:42px; border-radius:6px; display:block;" alt="ASCEND \'26" />' +
+            '</td>' +
+            '<td style="vertical-align:middle;">' +
               '<div class="dept-title">Department of Commerce and Management Studies • University of Calicut</div>' +
               '<div class="main-title">ASCEND \'26</div>' +
               '<div class="sub-title">27th National Level Management Fest</div>' +
