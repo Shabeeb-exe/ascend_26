@@ -189,10 +189,27 @@
     }
   }
 
-  const heroDaysEl = document.getElementById('heroDaysToGo');
-  if (heroDaysEl && typeof SITE_CONFIG !== 'undefined' && SITE_CONFIG.eventStartsAt) {
-    const diffDays = Math.ceil((new Date(SITE_CONFIG.eventStartsAt).getTime() - Date.now()) / 86400000);
-    if (diffDays > 0) heroDaysEl.textContent = `(${diffDays} days away)`;
+  const cdDaysEl = document.getElementById('cdDays');
+  const cdHoursEl = document.getElementById('cdHours');
+  const cdMinsEl = document.getElementById('cdMins');
+  const cdSecsEl = document.getElementById('cdSecs');
+  if (cdDaysEl && typeof SITE_CONFIG !== 'undefined' && SITE_CONFIG.eventStartsAt) {
+    const targetMs = new Date(SITE_CONFIG.eventStartsAt).getTime();
+    const updateCountdown = () => {
+      const diff = Math.max(0, targetMs - Date.now());
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      cdDaysEl.textContent = String(d).padStart(2, '0');
+      if (cdHoursEl) cdHoursEl.textContent = String(h).padStart(2, '0');
+      if (cdMinsEl) cdMinsEl.textContent = String(m).padStart(2, '0');
+      if (cdSecsEl) cdSecsEl.textContent = String(s).padStart(2, '0');
+    };
+    updateCountdown();
+    if (!reducedMotion) {
+      setInterval(updateCountdown, 1000);
+    }
   }
 
   const homeEventsList = document.getElementById('homeEventsList');
