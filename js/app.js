@@ -212,13 +212,34 @@
     }
   }
 
+  const mobileRegBar = document.getElementById('mobileRegisterBar');
+  if (mobileRegBar) {
+    if (PAGE === 'register') {
+      mobileRegBar.classList.add('is-hidden');
+    } else {
+      const heroCta = document.getElementById('heroRegisterCta');
+      if (heroCta && typeof IntersectionObserver !== 'undefined') {
+        const barObs = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            mobileRegBar.classList.toggle('is-visible', !entry.isIntersecting && window.scrollY > 120);
+          });
+        }, { threshold: 0 });
+        barObs.observe(heroCta);
+      } else {
+        window.addEventListener('scroll', () => {
+          mobileRegBar.classList.toggle('is-visible', window.scrollY > 260);
+        }, { passive: true });
+      }
+    }
+  }
+
   const homeEventsList = document.getElementById('homeEventsList');
   if (homeEventsList && typeof EVENTS_DATA !== 'undefined') {
     homeEventsList.innerHTML = EVENTS_DATA.map((ev, idx) => {
       const num = String(idx + 1).padStart(2, '0');
       const feeText = ev.maxTeam > 1 ? `₹${ev.fee}/person (₹${ev.fee * ev.maxTeam} team)` : `₹${ev.fee}`;
       return `
-        <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
+        <div class="home-event-row py-4 pr-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
           <div class="flex items-start sm:items-center gap-3">
             <span class="font-display text-xs font-bold tabular-nums w-5 flex-shrink-0" style="color: var(--text-muted);">${num}</span>
             <span style="color: var(--gold-primary);">${getEventIconSvg(ev.icon)}</span>

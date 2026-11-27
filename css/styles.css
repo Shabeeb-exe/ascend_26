@@ -775,6 +775,33 @@ select.input-field option {
   animation: statusPulse 2.2s ease-in-out infinite;
 }
 
+.home-event-row {
+  border-left: 2px solid transparent;
+  padding-left: 0.75rem;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.home-event-row:hover {
+  border-left-color: var(--gold-primary);
+  background-color: var(--gold-tint);
+}
+
+.mobile-register-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  background: var(--bg-card-solid);
+  border-top: 1px solid var(--gold-border);
+  padding: 0.625rem 1rem;
+  transform: translate3d(0, 100%, 0);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.mobile-register-bar.is-visible {
+  transform: translate3d(0, 0, 0);
+}
+
 @media print {
   header, footer, .no-print { display: none !important; }
   body { background: #FFFFFF !important; color: #141311 !important; }
