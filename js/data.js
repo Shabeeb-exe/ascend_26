@@ -23,7 +23,7 @@ const SITE_CONFIG = {
   instagramHandle: 'TODO: @ascend-instagram',
   instagramUrl: '',
   publicContact: {
-    email: 'TODO: official ASCEND email',
+    email: 'dcms.ascend26@gmail.com',
     phone: 'TODO: official contact phone',
     name: 'TODO: official contact name'
   },
