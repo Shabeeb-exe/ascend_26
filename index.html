@@ -54,6 +54,7 @@
 </head>
 <body data-page="home">
   <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded focus:bg-amber-500 focus:text-black focus:font-bold">Skip to content</a>
+  <div id="scrollProgressBar" aria-hidden="true"></div>
   <svg class="w-0 h-0 absolute" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="ascendGoldGrad" x1="15%" y1="95%" x2="85%" y2="5%">
@@ -151,70 +152,86 @@
     </div>
   </header>
   <main id="main-content" class="flex-grow">
-      <!-- HERO -->
-      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 sm:pb-20">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div class="lg:col-span-7 space-y-5">
-            <div class="text-xs font-semibold uppercase tracking-widest" style="color: var(--gold-primary);">
-              27th Edition · National Level Management Fest
-            </div>
-            <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.05]">
-              Rise Higher. <span class="text-gold-gradient">Lead Bolder.</span>
-            </h1>
-            <p class="text-base sm:text-lg leading-relaxed" style="color: var(--text-secondary);">
-              January 18 &amp; 19, 2027 (tentative) · Department of Commerce and Management Studies (DCMS), University of Calicut.
-            </p>
-            <div class="pt-2 flex flex-wrap items-center gap-3">
-              <a href="register.html" class="btn-gold inline-flex items-center justify-center gap-2 px-7 py-3.5 min-h-[44px] text-sm sm:text-base font-semibold">
-                <span>Register Now</span>
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </a>
-              <a href="https://www.instagram.com/ascend__25/" target="_blank" rel="noopener noreferrer" class="btn-outline inline-flex items-center justify-center gap-2 px-5 py-3.5 min-h-[44px] text-sm font-semibold">
-                <span>@ascend__25 on Instagram</span>
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                </svg>
-              </a>
-            </div>
-          </div>
+      <!-- HERO WITH FADED PAST-EDITION BACKDROP -->
+      <section class="relative overflow-hidden">
+        <div class="hero-photo-backdrop absolute inset-0 pointer-events-none select-none grid grid-cols-2 md:grid-cols-4 gap-2 p-2" aria-hidden="true">
+          <img src="assets/past/ascend25-1.webp" alt="" width="960" height="540" class="w-full h-full object-cover rounded" />
+          <img src="assets/past/ascend24-1.webp" alt="" width="960" height="720" class="w-full h-full object-cover rounded" />
+          <img src="assets/past/ascend24-2.webp" alt="" width="960" height="720" class="w-full h-full object-cover rounded hidden md:block" />
+          <img src="assets/past/ascend17-1.webp" alt="" width="417" height="278" class="w-full h-full object-cover rounded hidden md:block" />
+        </div>
+        <div class="hero-photo-scrim absolute inset-0 pointer-events-none" aria-hidden="true"></div>
 
-          <div class="lg:col-span-5">
-            <div class="surface-card p-6 sm:p-7 border-t-4" style="border-top-color: var(--gold-primary);">
-              <div class="text-xs uppercase font-bold tracking-wider mb-4" style="color: var(--gold-primary);">Fest Snapshot</div>
-              <dl class="divide-y text-sm" style="border-color: var(--border-subtle);">
-                <div class="py-3 flex items-baseline justify-between gap-4">
-                  <dt style="color: var(--text-muted);">Competitions</dt>
-                  <dd class="font-bold text-right">10 Events (6 Mgmt · 4 Non-Mgmt)</dd>
-                </div>
-                <div class="py-3 flex items-baseline justify-between gap-4">
-                  <dt style="color: var(--text-muted);">Entry Fees</dt>
-                  <dd class="font-bold text-right">₹150 – ₹500 / person</dd>
-                </div>
-                <div class="py-3 flex items-baseline justify-between gap-4">
-                  <dt style="color: var(--text-muted);">Dates (Tentative)</dt>
-                  <dd class="font-bold text-right">Jan 18 &amp; 19, 2027</dd>
-                </div>
-                <div class="py-3 flex items-baseline justify-between gap-4">
-                  <dt style="color: var(--text-muted);">Host</dt>
-                  <dd class="font-bold text-right">DCMS, Univ. of Calicut</dd>
-                </div>
-              </dl>
-              <div class="pt-4 mt-2 border-t flex items-center justify-between" style="border-color: var(--border-subtle);">
-                <a href="events.html" class="text-sm font-semibold hover:underline min-h-[44px] inline-flex items-center" style="color: var(--gold-primary);">
-                  Explore competitions &amp; rules →
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-16 sm:pb-20">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div class="lg:col-span-7 space-y-5 hero-stagger">
+              <div class="text-xs font-semibold uppercase tracking-widest" style="color: var(--gold-primary);">
+                27th Edition · National Level Management Fest
+              </div>
+              <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.05]">
+                Rise Higher. <span class="text-gold-gradient">Lead Bolder.</span>
+              </h1>
+              <p class="text-base sm:text-lg leading-relaxed" style="color: var(--text-secondary);">
+                January 18 &amp; 19, 2027 (tentative) · Department of Commerce and Management Studies (DCMS), University of Calicut.
+              </p>
+              <div class="pt-2 flex flex-wrap items-center gap-3">
+                <a href="register.html" class="btn-gold inline-flex items-center justify-center gap-2 px-7 py-3.5 min-h-[44px] text-sm sm:text-base font-semibold">
+                  <span>Register Now</span>
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
                 </a>
+                <a href="https://www.instagram.com/ascend__25/" target="_blank" rel="noopener noreferrer" class="btn-outline inline-flex items-center justify-center gap-2 px-5 py-3.5 min-h-[44px] text-sm font-semibold">
+                  <span>@ascend__25 on Instagram</span>
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 hero-stagger">
+              <div class="surface-card surface-card-lift p-6 sm:p-7 border-t-4" style="border-top-color: var(--gold-primary);">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                  <span class="text-xs uppercase font-bold tracking-wider" style="color: var(--gold-primary);">Fest Snapshot</span>
+                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold" style="color: var(--status-success);">
+                    <span class="status-pulse-dot" aria-hidden="true"></span>
+                    <span>Registrations Open</span>
+                  </span>
+                </div>
+                <dl class="divide-y text-sm" style="border-color: var(--border-subtle);">
+                  <div class="py-3 flex items-baseline justify-between gap-4">
+                    <dt style="color: var(--text-muted);">Competitions</dt>
+                    <dd class="font-bold text-right">10 Events (6 Mgmt · 4 Non-Mgmt)</dd>
+                  </div>
+                  <div class="py-3 flex items-baseline justify-between gap-4">
+                    <dt style="color: var(--text-muted);">Entry Fees</dt>
+                    <dd class="font-bold text-right">₹150 – ₹500 / person</dd>
+                  </div>
+                  <div class="py-3 flex items-baseline justify-between gap-4">
+                    <dt style="color: var(--text-muted);">Dates (Tentative)</dt>
+                    <dd class="font-bold text-right">Jan 18 &amp; 19, 2027 <span id="heroDaysToGo" class="text-xs font-semibold" style="color: var(--gold-primary);"></span></dd>
+                  </div>
+                  <div class="py-3 flex items-baseline justify-between gap-4">
+                    <dt style="color: var(--text-muted);">Host</dt>
+                    <dd class="font-bold text-right">DCMS, Univ. of Calicut</dd>
+                  </div>
+                </dl>
+                <div class="pt-4 mt-2 border-t flex items-center justify-between" style="border-color: var(--border-subtle);">
+                  <a href="events.html" class="text-sm font-semibold hover:underline min-h-[44px] inline-flex items-center" style="color: var(--gold-primary);">
+                    Explore competitions &amp; rules →
+                  </a>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- WHAT IS ASCEND -->
+      <!-- WHAT IS ASCEND + PREVIOUS EDITIONS STRIP -->
       <section class="border-t py-12 sm:py-16" style="background: var(--bg-secondary); border-color: var(--border-subtle);">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start reveal-on-scroll">
             <div class="lg:col-span-4">
               <div class="text-xs uppercase font-bold tracking-wider mb-2" style="color: var(--gold-primary);">About the Fest</div>
               <h2 class="font-display text-2xl sm:text-3xl font-bold">What is ASCEND?</h2>
@@ -229,12 +246,42 @@
               <div id="verifiedStatsRow" class="is-hidden grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4"></div>
             </div>
           </div>
+
+          <div class="pt-8 border-t reveal-on-scroll" style="border-color: var(--border-subtle);">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+              <div>
+                <div class="text-xs uppercase font-bold tracking-wider" style="color: var(--gold-primary);">From Previous Editions</div>
+                <h3 class="font-display text-xl font-bold mt-1">Moments from DCMS, University of Calicut</h3>
+              </div>
+              <a href="https://www.instagram.com/ascend__25/" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold hover:underline min-h-[44px] inline-flex items-center" style="color: var(--gold-primary);">
+                See more photos on @ascend__25 →
+              </a>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <figure class="surface-card surface-card-lift overflow-hidden">
+                <img src="assets/past/ascend25-1.webp" alt="ASCEND '25 stage and participants" width="960" height="540" loading="lazy" class="w-full h-40 sm:h-44 object-cover block" />
+                <figcaption class="px-3 py-2 text-xs font-semibold" style="color: var(--text-muted);">ASCEND '25</figcaption>
+              </figure>
+              <figure class="surface-card surface-card-lift overflow-hidden">
+                <img src="assets/past/ascend24-1.webp" alt="ASCEND '24 competition highlight" width="960" height="720" loading="lazy" class="w-full h-40 sm:h-44 object-cover block" />
+                <figcaption class="px-3 py-2 text-xs font-semibold" style="color: var(--text-muted);">ASCEND '24</figcaption>
+              </figure>
+              <figure class="surface-card surface-card-lift overflow-hidden">
+                <img src="assets/past/ascend24-2.webp" alt="ASCEND '24 campus session" width="960" height="720" loading="lazy" class="w-full h-40 sm:h-44 object-cover block" />
+                <figcaption class="px-3 py-2 text-xs font-semibold" style="color: var(--text-muted);">ASCEND '24</figcaption>
+              </figure>
+              <figure class="surface-card surface-card-lift overflow-hidden">
+                <img src="assets/past/ascend16-1.webp" alt="ASCEND archive edition" width="417" height="313" loading="lazy" class="w-full h-40 sm:h-44 object-cover block" />
+                <figcaption class="px-3 py-2 text-xs font-semibold" style="color: var(--text-muted);">ASCEND '16 Archive</figcaption>
+              </figure>
+            </div>
+          </div>
         </div>
       </section>
 
       <!-- COMPACT EVENT LIST -->
       <section class="border-t py-12 sm:py-16" style="border-color: var(--border-subtle);">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal-on-scroll">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
               <div class="text-xs uppercase font-bold tracking-wider mb-2" style="color: var(--gold-primary);">Competitions</div>
@@ -254,25 +301,25 @@
 
       <!-- KEY INFO STRIP -->
       <section class="border-t py-12 sm:py-16" style="background: var(--bg-secondary); border-color: var(--border-subtle);">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal-on-scroll">
           <h2 class="font-display text-2xl sm:text-3xl font-bold mb-6">Key Details</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div class="surface-card p-5">
+            <div class="surface-card surface-card-lift p-5">
               <div class="text-xs uppercase font-semibold tracking-wider" style="color: var(--gold-primary);">Dates</div>
               <div class="font-bold text-base mt-1">January 18 &amp; 19, 2027</div>
               <p class="text-xs mt-1" style="color: var(--text-muted);">Tentative — subject to confirmation</p>
             </div>
-            <div class="surface-card p-5">
+            <div class="surface-card surface-card-lift p-5">
               <div class="text-xs uppercase font-semibold tracking-wider" style="color: var(--gold-primary);">Venue</div>
               <div class="font-bold text-base mt-1">DCMS, Univ. of Calicut</div>
               <p class="text-xs mt-1" style="color: var(--text-muted);">Thenhipalam, Malappuram, Kerala</p>
             </div>
-            <div class="surface-card p-5">
+            <div class="surface-card surface-card-lift p-5">
               <div class="text-xs uppercase font-semibold tracking-wider" style="color: var(--gold-primary);">Entry Fees</div>
               <div class="font-bold text-base mt-1">₹150 – ₹500 / person</div>
               <p class="text-xs mt-1" style="color: var(--text-muted);">Team events ₹250 per member</p>
             </div>
-            <div class="surface-card p-5">
+            <div class="surface-card surface-card-lift p-5">
               <div class="text-xs uppercase font-semibold tracking-wider" style="color: var(--gold-primary);">Lunch &amp; Stay</div>
               <div class="font-bold text-base mt-1">Included on main events</div>
               <p class="text-xs mt-1" style="color: var(--text-muted);">Complimentary Day 2 stay for qualifiers; ₹100 paid stay</p>
@@ -283,7 +330,7 @@
 
       <!-- SPONSORS -->
       <section class="border-t py-12 sm:py-16" style="border-color: var(--border-subtle);">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal-on-scroll">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
             <div>
               <h2 class="font-display text-2xl sm:text-3xl font-bold">Past Sponsors</h2>
@@ -306,7 +353,7 @@
 
       <!-- FAQ -->
       <section class="border-t py-12 sm:py-16" style="background: var(--bg-secondary); border-color: var(--border-subtle);">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal-on-scroll">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div class="lg:col-span-4">
               <div class="text-xs uppercase font-bold tracking-wider mb-2" style="color: var(--gold-primary);">Support</div>

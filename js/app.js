@@ -155,13 +155,55 @@
   renderVerifiedStats('sponsorsVerifiedStats');
 
   // ---- HOME PAGE ----
+  // ---- Scroll progress hairline + one-shot reveal + Hero days-to-go ----
+  const progressBar = document.getElementById('scrollProgressBar');
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (progressBar && !reducedMotion) {
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docH > 0 ? Math.min(1, Math.max(0, window.scrollY / docH)) : 0;
+        progressBar.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+        ticking = false;
+      });
+    }, { passive: true });
+  }
+
+  const revealEls = document.querySelectorAll('.reveal-on-scroll');
+  if (revealEls.length > 0) {
+    if (reducedMotion || typeof IntersectionObserver === 'undefined') {
+      revealEls.forEach((el) => el.classList.add('is-revealed'));
+    } else {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+      revealEls.forEach((el) => obs.observe(el));
+    }
+  }
+
+  const heroDaysEl = document.getElementById('heroDaysToGo');
+  if (heroDaysEl && typeof SITE_CONFIG !== 'undefined' && SITE_CONFIG.eventStartsAt) {
+    const diffDays = Math.ceil((new Date(SITE_CONFIG.eventStartsAt).getTime() - Date.now()) / 86400000);
+    if (diffDays > 0) heroDaysEl.textContent = `(${diffDays} days away)`;
+  }
+
   const homeEventsList = document.getElementById('homeEventsList');
   if (homeEventsList && typeof EVENTS_DATA !== 'undefined') {
-    homeEventsList.innerHTML = EVENTS_DATA.map((ev) => {
+    homeEventsList.innerHTML = EVENTS_DATA.map((ev, idx) => {
+      const num = String(idx + 1).padStart(2, '0');
       const feeText = ev.maxTeam > 1 ? `₹${ev.fee}/person (₹${ev.fee * ev.maxTeam} team)` : `₹${ev.fee}`;
       return `
-        <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
           <div class="flex items-start sm:items-center gap-3">
+            <span class="font-display text-xs font-bold tabular-nums w-5 flex-shrink-0" style="color: var(--text-muted);">${num}</span>
             <span style="color: var(--gold-primary);">${getEventIconSvg(ev.icon)}</span>
             <div>
               <div class="font-bold text-base">${ev.title}</div>
