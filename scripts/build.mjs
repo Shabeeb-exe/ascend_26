@@ -104,7 +104,7 @@ for (const page of PAGES) {
     .replaceAll('{{NAV_CONTACT_ATTR}}', activeAttr('contact'));
 
   const html = `<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -114,7 +114,7 @@ for (const page of PAGES) {
   <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/styles.css?v=4.0" />
   <link rel="stylesheet" href="css/tailwind.css?v=4.0" />
-  <meta name="theme-color" content="#090A0F" />
+  <meta name="theme-color" content="#FAF7F2" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <meta property="og:type" content="website" />
@@ -129,7 +129,7 @@ for (const page of PAGES) {
   <meta name="twitter:image" content="https://ascend26.vercel.app/og-image.png" />
   ${page.includeEventJsonLd ? EVENT_JSON_LD : ''}
 </head>
-<body class="bg-grid-pattern" data-page="${page.nav}">
+<body data-page="${page.nav}">
   <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded focus:bg-amber-500 focus:text-black focus:font-bold">Skip to content</a>
 ${header}
   <main id="main-content" class="flex-grow">

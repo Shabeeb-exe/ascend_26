@@ -71,8 +71,8 @@
     }
   }
 
-  let savedTheme = 'dark';
-  try { savedTheme = localStorage.getItem('ascend26_theme') || 'dark'; } catch (err) {}
+  let savedTheme = 'light';
+  try { savedTheme = localStorage.getItem('ascend26_theme') || 'light'; } catch (err) {}
   applyTheme(savedTheme);
 
   if (themeBtn) {
