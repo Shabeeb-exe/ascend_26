@@ -4,18 +4,13 @@
    SITE CONFIG — change these values in ONE place.
    ------------------------------------------------------------------ */
 const SITE_CONFIG = {
-  // UPI account that receives registration fees. Use the official fest/department account.
+  // UPI account that receives registration fees (Phase 5 / DECISIONS: update when official account is confirmed).
   upiId: 'muhammedshabeebkt2016@oksbi',
   payeeName: 'ASCEND 26 DCMS',
   // Google Apps Script web-app URL (see apps-script/Code.gs)
   sheetEndpoint: 'https://script.google.com/macros/s/AKfycbzDXStAGPsAlhsW3fO6YVZhhYrnUywlbFb1K6_Ylver3bQHfA5Mb192SXvIiH1uDgaT1g/exec',
-  // WhatsApp number (country code + number, no +) that receives registration details
-  // Set to Muhammed Shabeeb K T (919744011164) for now; later to be replaced by Program Co-ordinator Aswathi A K (918086382375)
   coordinatorWhatsApp: '919744011164',
-  // true  = fee is charged PER PARTICIPANT (fee x team members)
-  // false = fee is charged once per event (flat per team / entry)
   feePerPerson: true,
-  // Max people in one contingent roster (lead + teammates)
   maxRoster: 4,
 
   // ---- Event dates (TENTATIVE — update here once final dates are confirmed) ----
@@ -23,28 +18,38 @@ const SITE_CONFIG = {
   eventStartsAt: '2027-01-18T09:00:00+05:30',
   datesTentative: true,
 
+  // ---- Verified public metadata (fill from DECISIONS; null/TODO hides unverified stats) ----
+  verifiedStats: null,
+  instagramHandle: 'TODO: @ascend-instagram',
+  instagramUrl: '',
+  publicContact: {
+    email: 'TODO: official ASCEND email',
+    phone: 'TODO: official contact phone',
+    name: 'TODO: official contact name'
+  },
+
   // ---- Registration switch ----
-  // registrationOpen: false  -> the form is replaced by a "Registrations closed" notice
-  // registrationClosesAt: ISO date-time after which the form closes automatically ('' = no deadline)
-  //   e.g. '2027-01-10T23:59:00+05:30'
   registrationOpen: true,
   registrationClosesAt: ''
 };
-
 
 const EVENTS_DATA = [
   {
     id: 'best-manager',
     title: 'Best Manager',
     category: 'Management',
-    icon: '♛',
+    icon: 'award',
     format: 'Individual Participation',
     isTeam: false,
-    fee: 500,  // fee per participant
+    fee: 500,
     minTeam: 1,
     maxTeam: 1,
-    desc: 'The ultimate test of endurance, crisis management, boardroom poise, and executive decision-making.',
-    skills: 'Stress Interviews • Executive Case Study • Crisis Command',
+    desc: 'Handle stress interviews, case studies, and live crisis rounds on your own.',
+    rulesSummary: [
+      'Open to individual UG and PG students from any discipline.',
+      'Formal business attire and a personal laptop with internet are mandatory.',
+      'External help is prohibited; late arrivals receive no extra time.'
+    ],
     rules: [
       'Best Manager is an individual event. Students from all disciplines (UG & PG) can participate in the event.',
       'Participants must be dressed in formal business attire for all rounds.',
@@ -59,14 +64,18 @@ const EVENTS_DATA = [
     id: 'best-management-team',
     title: 'Best Management Team',
     category: 'Management',
-    icon: '❖',
+    icon: 'users',
     format: 'Team of 4 Members',
     isTeam: true,
-    fee: 250,  // fee per participant
+    fee: 250,
     minTeam: 4,
     maxTeam: 4,
-    desc: 'Synergy under pressure: multi-domain corporate simulations testing collective strategy and leadership.',
-    skills: 'C-Suite Synergy • Corporate Turnaround • Live Board Pitch',
+    desc: 'Work together across business simulations testing strategy, turnaround, and board pitches.',
+    rulesSummary: [
+      'Teams of 4 from the same institution; multiple teams per college allowed.',
+      'Formal business attire, college ID, and a team laptop with internet are required.',
+      'Round formats are disclosed on the day of the event.'
+    ],
     rules: [
       'Students from all disciplines (UG & PG) are eligible to participate.',
       'Each team must consist of 4 members from the same institution; once registered, no changes are allowed.',
@@ -84,14 +93,18 @@ const EVENTS_DATA = [
     id: 'finance-game',
     title: 'Finance Game',
     category: 'Management',
-    icon: '₹',
+    icon: 'trending-up',
     format: 'Team of 4 Members',
     isTeam: true,
-    fee: 250,  // fee per participant
+    fee: 250,
     minTeam: 4,
     maxTeam: 4,
-    desc: 'Portfolio mastery, capital allocation, valuation crunches, and market volatility simulations.',
-    skills: 'Asset Valuation • Mock Stock Trading • M&A Structuring',
+    desc: 'Tackle asset valuation, mock stock trading, and capital allocation rounds as a team.',
+    rulesSummary: [
+      'Teams of 4 from the same institution; no member swapping after registration.',
+      'Bring a laptop with internet, a non-scientific calculator, and wear formal attire.',
+      'Malpractice or late reporting leads to immediate disqualification.'
+    ],
     rules: [
       'Participants must be in formal business attire.',
       'Each team shall consist of 4 members from the same institution. Multiple teams from the same institution may participate.',
@@ -105,14 +118,18 @@ const EVENTS_DATA = [
     id: 'marketing-game',
     title: 'Marketing Game',
     category: 'Management',
-    icon: '✦',
+    icon: 'megaphone',
     format: 'Team of 4 Members',
     isTeam: true,
-    fee: 250,  // fee per participant
+    fee: 250,
     minTeam: 4,
     maxTeam: 4,
-    desc: 'Brand warfare, creative pitching, consumer insights, and go-to-market campaign execution.',
-    skills: 'Brand Repositioning • Guerrilla Pitch • GTM Strategy',
+    desc: 'Build brand positioning, consumer insights, and go-to-market pitches under tight deadlines.',
+    rulesSummary: [
+      'Teams of 4 from any discipline representing the same college.',
+      'Formal attire and a laptop with strong internet are compulsory.',
+      'Strict round time limits apply; no extra time for late arrivals.'
+    ],
     rules: [
       'Participants must be in formal attire.',
       'Each team shall consist of 4 members from the same institution. Multiple teams from the same college may participate.',
@@ -128,14 +145,18 @@ const EVENTS_DATA = [
     id: 'hr-game',
     title: 'HR Game',
     category: 'Management',
-    icon: '⚖',
+    icon: 'briefcase',
     format: 'Team of 4 Members',
     isTeam: true,
-    fee: 250,  // fee per participant
+    fee: 250,
     minTeam: 4,
     maxTeam: 4,
-    desc: 'Talent strategy, organizational conflict resolution, labor negotiation, and people analytics.',
-    skills: 'Collective Bargaining • Talent Retention • Policy Design',
+    desc: 'Solve people-management cases covering talent retention, negotiation, and workplace policy.',
+    rulesSummary: [
+      'Teams of 4 from the same college; composition is locked after registration.',
+      'Formal business attire and a laptop with internet are mandatory.',
+      'Multiple rounds test HR analytical, communication, and decision skills.'
+    ],
     rules: [
       'All participants must be in formal business attire throughout the event.',
       'Each team shall consist of 4 members from the same institution, and multiple teams from the same institution may participate.',
@@ -151,14 +172,18 @@ const EVENTS_DATA = [
     id: 'business-quiz',
     title: 'Business Quiz',
     category: 'Management',
-    icon: '◈',
+    icon: 'help-circle',
     format: 'Team of 2 Members',
     isTeam: true,
-    fee: 250,  // fee per participant
+    fee: 250,
     minTeam: 2,
     maxTeam: 2,
-    desc: 'High-stakes corporate trivia spanning global markets, brands, business history, and current affairs.',
-    skills: 'Corporate Trivia • Brand Origins • Financial Headlines',
+    desc: 'Test your knowledge of global markets, brands, business history, and current affairs.',
+    rulesSummary: [
+      'One-day event conducted on Day 2 of ASCEND.',
+      'Teams of 2 from the same college (single player allowed at own risk).',
+      'Mobile phones and electronic devices are prohibited during quiz rounds.'
+    ],
     rules: [
       'The Business Quiz will be a one-day event conducted on Day 2 of ASCEND.',
       'Students from any discipline can participate. Multiple teams from the same institution may participate.',
@@ -172,14 +197,18 @@ const EVENTS_DATA = [
     id: 'ipl-auction',
     title: 'IPL Auction',
     category: 'Non-Management',
-    icon: '🏏',
+    icon: 'gavel',
     format: 'Team of 4 Members',
     isTeam: true,
-    fee: 250,  // fee per participant
+    fee: 250,
     minTeam: 4,
     maxTeam: 4,
-    desc: 'Franchise bidding war: build a championship squad with tactical purse management and cricket analytics.',
-    skills: 'Purse Management • Squad Balance • Tactical Bidding',
+    desc: 'Draft a balanced cricket squad using a virtual purse and tactical bidding.',
+    rulesSummary: [
+      'One-day event on Day 1; capped strictly at the first 30 registered teams.',
+      'Teams of 4 from the same institution with college ID and formal attire.',
+      'At least one mobile phone with stable internet is required per team.'
+    ],
     rules: [
       'One-day event conducted on Day 1 of ASCEND.',
       'A team must consist of 4 members from the same institution. All UG and PG students from any stream and affiliated colleges are eligible.',
@@ -196,14 +225,18 @@ const EVENTS_DATA = [
     id: 'treasure-hunt',
     title: 'Treasure Hunt',
     category: 'Non-Management',
-    icon: '🧭',
+    icon: 'compass',
     format: 'Team of 4 Members',
     isTeam: true,
-    fee: 250,  // fee per participant
+    fee: 250,
     minTeam: 4,
     maxTeam: 4,
-    desc: 'Campus-wide cryptic trails, lateral thinking puzzles, and high-energy team exploration across UoC.',
-    skills: 'Cryptic Decoding • Lateral Thinking • Speed Navigation',
+    desc: 'Decode clues and complete campus-wide tasks across the University of Calicut.',
+    rulesSummary: [
+      'One-day event on Day 1 across the University of Calicut campus.',
+      'Teams of 4; vehicles, phones, internet, and smartwatches are not allowed.',
+      'Do not disturb ongoing classes or damage campus property.'
+    ],
     rules: [
       'One-day event conducted on Day 1 of ASCEND across the University of Calicut campus.',
       'Students of any discipline can participate in teams of 4 members.',
@@ -219,14 +252,18 @@ const EVENTS_DATA = [
     id: 'reel-making',
     title: 'Reel Making',
     category: 'Non-Management',
-    icon: '🎬',
+    icon: 'video',
     format: 'Individual Participation',
     isTeam: false,
-    fee: 150,  // fee per participant
+    fee: 150,
     minTeam: 1,
     maxTeam: 1,
-    desc: 'Visual storytelling, kinetic editing, and creative direction capturing the pulse of ASCEND \'26.',
-    skills: 'Cinematography • Kinetic Cuts • Fest Storytelling',
+    desc: 'Shoot and edit a 30-60 second vertical reel capturing the campus energy of ASCEND.',
+    rulesSummary: [
+      'Individual event; one entry per participant, shot and edited on campus.',
+      'Vertical 9:16 video (30-60 seconds) in HD submitted before the deadline.',
+      'Complimentary lunch is not included (optional ₹100 add-on available).'
+    ],
     rules: [
       'Open to students of any discipline as an individual event. Each participant can submit only one entry.',
       'All footage must be captured and edited on campus within the designated event time schedule.',
@@ -239,14 +276,18 @@ const EVENTS_DATA = [
     id: 'spot-games',
     title: 'E Football/PES',
     category: 'Non-Management',
-    icon: '🎮',
+    icon: 'gamepad',
     format: 'Individual Participation',
     isTeam: false,
-    fee: 150,  // fee per participant
+    fee: 150,
     minTeam: 1,
     maxTeam: 1,
-    desc: 'A competitive football gaming event featuring E Football/PES.',
-    skills: 'Football Gaming • Match Strategy • In-Game Decision-Making',
+    desc: 'Compete head-to-head in mobile E Football/PES knockout matches on campus.',
+    rulesSummary: [
+      'Individual event; bring your own phone with the game installed.',
+      'Authentic Mode only, 6-minute matches, 5 substitutions, preset form.',
+      'Complimentary lunch is not included (optional ₹100 add-on available).'
+    ],
     rules: [
       'Open to individual participants. Participants must bring their own mobile phone with the game installed (no borrowing during the event).',
       'The game can only be played in Authentic Mode. Total number of substitutions is 5. Default match time is 6 minutes.',
@@ -268,11 +309,11 @@ const GENERAL_GUIDELINES = [
   },
   {
     title: 'Event Duration & Schedule',
-    desc: 'All flagship competitions are 2-day events, except Treasure Hunt and IPL Auction (conducted on Day 1), and Business Quiz (conducted on Day 2). Teams failing to report at the specified venue within the stipulated time will be disqualified. Team composition cannot be modified after registration.'
+    desc: 'All core competitions are 2-day events, except Treasure Hunt and IPL Auction (conducted on Day 1), and Business Quiz (conducted on Day 2). Teams failing to report at the specified venue within the stipulated time will be disqualified. Team composition cannot be modified after registration.'
   },
   {
     title: 'Food (Lunch) & Accommodation',
-    desc: 'Complimentary food (lunch) and accommodation will be provided only to participants of registered flagship events (excluding E-Football/PES and Reel Making). Complimentary accommodation is provided to participants/teams who qualify for Day 2. Participants requiring accommodation before Day 1 or for Day 2 can avail paid campus accommodation for a nominal fee of ₹100 per person. For E-Football/PES and Reel Making, festival lunch is available as an optional add-on for ₹100.'
+    desc: 'Complimentary lunch and accommodation are provided only to participants of registered main competitions (excluding E-Football/PES and Reel Making). Complimentary accommodation is provided to participants/teams who qualify for Day 2. Paid campus accommodation before Day 1 or for non-qualifiers is ₹100 per person. For E-Football/PES and Reel Making, lunch is an optional ₹100 add-on.'
   },
   {
     title: 'Gadgets & Equipment',
@@ -285,6 +326,44 @@ const GENERAL_GUIDELINES = [
   {
     title: 'Certification',
     desc: 'All registered participants will be awarded an official participation e-certificate within 10 days of the conclusion of the event.'
+  }
+];
+
+const FACULTY_DATA = [
+  { name: 'Dr. Sreesha C H', badge: 'Head of the Department', role: 'Head of the Department & Associate Professor, DCMS', photo: 'assets/faculty/dr-sreesha-ch.png', highlight: true },
+  { name: 'Dr. E. K. Satheesh', badge: 'Senior Professor', role: 'Senior Professor, Department of Commerce & Management Studies, Former Registrar, UoC', photo: 'assets/faculty/prof-ek-satheesh.png' },
+  { name: 'Mr. Hari Kumar C', badge: "Faculty Coordinator • ASCEND '26", role: 'Assistant Professor, DCMS', phoneDisplay: '+91 94968 31659', phoneRaw: '+919496831659', photo: 'assets/faculty/hari-kumar-c.png' },
+  { name: 'Dr. Natasha P', badge: 'Faculty', role: 'Assistant Professor, DCMS', photo: 'assets/faculty/dr-natasha-p.png' },
+  { name: 'Dr. Aparna Sajeev', badge: 'Faculty', role: 'Assistant Professor, DCMS', photo: 'assets/faculty/dr-aparna-sajeev.png' },
+  { name: 'Dr. Sreedevi E S', badge: 'Guest Faculty', role: 'Guest Lecturer, DCMS', photo: 'assets/faculty/dr-sreedevi-es.png' },
+  { name: 'Dr. Preethi T M', badge: 'Guest Faculty', role: 'Guest Lecturer, DCMS', photo: 'assets/faculty/dr-preethi-tm.png' },
+  { name: 'Dr. Anson C J', badge: 'Guest Faculty', role: 'Guest Lecturer, DCMS', photo: 'assets/faculty/dr-anson-cj.png' }
+];
+
+const FAQ_DATA = [
+  {
+    q: 'Who can participate in ASCEND \'26?',
+    a: 'Undergraduate and postgraduate students from any stream, as well as students in professional courses (ACCA, CA, CMA, CS), from recognized colleges and institutions can participate. A valid college ID card is mandatory at verification.'
+  },
+  {
+    q: 'What are the team sizes and can one college send multiple teams?',
+    a: 'Best Manager, Reel Making, and E Football/PES are individual events. Business Quiz is a team of 2, and Best Management Team, Finance Game, Marketing Game, HR Game, IPL Auction, and Treasure Hunt are teams of 4. All members of a team must be from the same institution, and multiple teams per college are allowed.'
+  },
+  {
+    q: 'How much are the registration fees?',
+    a: 'Best Manager is ₹500 per participant. Team events are ₹250 per participant (₹500 for Business Quiz; ₹1,000 for 4-member events). Reel Making and E Football/PES are ₹150 per participant.'
+  },
+  {
+    q: 'Are lunch and campus accommodation included?',
+    a: 'Complimentary lunch is included for all competitions except Reel Making and E Football/PES (where lunch is an optional ₹100 add-on). Complimentary Day 2 stay is provided for teams/participants who qualify for Day 2; paid campus stay before Day 1 or for non-qualifiers is ₹100 per person.'
+  },
+  {
+    q: 'Are the January 18 & 19, 2027 dates final?',
+    a: 'No — those dates are tentative and subject to official confirmation from DCMS, University of Calicut.'
+  },
+  {
+    q: 'How do UPI payment and pass confirmation work?',
+    a: 'Submit the registration form to receive your Reference ID (ASC26-XXXXXXX) and UPI QR code. Pay the exact amount, enter your 12-digit UTR number, and submit for desk verification. Once the desk verifies your payment, your pass updates to Confirmed and you receive an email with your PDF pass.'
   }
 ];
 

@@ -4,6 +4,7 @@
   "private": true,
   "description": "ASCEND '26 official website",
   "scripts": {
+    "build": "node scripts/build.mjs",
     "build:css": "tailwindcss -c tailwind.config.js -i src/tailwind.input.css -o css/tailwind.css --minify",
     "watch:css": "tailwindcss -c tailwind.config.js -i src/tailwind.input.css -o css/tailwind.css --watch"
   },

@@ -1,0 +1,23 @@
+      <section class="py-12 sm:py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="max-w-2xl mb-8">
+            <h1 class="font-display text-3xl sm:text-4xl font-bold">Competitions &amp; Rules</h1>
+            <p class="text-base mt-2" style="color: var(--text-secondary);">
+              Choose your event, check team sizes and entry fees, and read the full rules before you register.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 mb-8" role="tablist" aria-label="Event Categories">
+            <button type="button" data-filter-cat="All" class="btn-gold px-4 py-2.5 min-h-[44px] text-sm font-semibold">All (10)</button>
+            <button type="button" data-filter-cat="Management" class="btn-outline px-4 py-2.5 min-h-[44px] text-sm font-semibold">Management (6)</button>
+            <button type="button" data-filter-cat="Non-Management" class="btn-outline px-4 py-2.5 min-h-[44px] text-sm font-semibold">Non-Management (4)</button>
+          </div>
+
+          <div id="eventsGridContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-14"></div>
+
+          <div class="border-t pt-10" style="border-color: var(--border-subtle);">
+            <h2 class="font-display text-2xl sm:text-3xl font-bold mb-6">General Guidelines</h2>
+            <div id="generalGuidelinesList" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+          </div>
+        </div>
+      </section>

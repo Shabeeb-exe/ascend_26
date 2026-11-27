@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About DCMS, Faculty & Team | ASCEND '26 — University of Calicut</title>
+  <meta name="description" content="Meet the Department of Commerce and Management Studies (DCMS) faculty and the student organizing team behind ASCEND '26." />
+  <link rel="canonical" href="https://ascend26.vercel.app/about" />
+  <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/styles.css?v=4.0" />
+  <link rel="stylesheet" href="css/tailwind.css?v=4.0" />
+  <meta name="theme-color" content="#090A0F" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ASCEND '26" />
+  <meta property="og:title" content="About DCMS, Faculty & Team | ASCEND '26 — University of Calicut" />
+  <meta property="og:description" content="Meet the Department of Commerce and Management Studies (DCMS) faculty and the student organizing team behind ASCEND '26." />
+  <meta property="og:url" content="https://ascend26.vercel.app/about" />
+  <meta property="og:image" content="https://ascend26.vercel.app/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="About DCMS, Faculty & Team | ASCEND '26 — University of Calicut" />
+  <meta name="twitter:description" content="Meet the Department of Commerce and Management Studies (DCMS) faculty and the student organizing team behind ASCEND '26." />
+  <meta name="twitter:image" content="https://ascend26.vercel.app/og-image.png" />
+  
+</head>
+<body class="bg-grid-pattern" data-page="about">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded focus:bg-amber-500 focus:text-black focus:font-bold">Skip to content</a>
+  <svg class="w-0 h-0 absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="ascendGoldGrad" x1="15%" y1="95%" x2="85%" y2="5%">
+        <stop offset="0%" stop-color="#9E7312" />
+        <stop offset="26%" stop-color="#E6BE53" />
+        <stop offset="50%" stop-color="#FFF1A8" />
+        <stop offset="76%" stop-color="#C89B2B" />
+        <stop offset="100%" stop-color="#8C620A" />
+      </linearGradient>
+      <linearGradient id="ascendGoldBevel" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFF8CC" stop-opacity="0.9" />
+        <stop offset="50%" stop-color="#D4AF37" stop-opacity="0.4" />
+        <stop offset="100%" stop-color="#6E4B06" stop-opacity="0.95" />
+      </linearGradient>
+      <linearGradient id="ascendMetalGrad" x1="10%" y1="90%" x2="90%" y2="10%">
+        <stop offset="0%" stop-color="var(--logo-metal-1)" />
+        <stop offset="28%" stop-color="var(--logo-metal-2)" />
+        <stop offset="52%" stop-color="var(--logo-metal-3)" />
+        <stop offset="78%" stop-color="var(--logo-metal-4)" />
+        <stop offset="100%" stop-color="var(--logo-metal-5)" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <header class="navbar-glass sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20 gap-3">
+        <a href="index.html" class="flex items-center gap-3 text-left group focus:outline-none">
+          <svg viewBox="140 110 720 630" class="w-11 h-10 flex-shrink-0" aria-label="ASCEND '26 Emblem">
+            <polygon points="240,578 502,134 555,226 355,578" fill="url(#ascendGoldGrad)" stroke="url(#ascendGoldBevel)" stroke-width="5" />
+            <polygon points="162,710 222,616 377,616 581,267 758,578 645,578 581,465 430,710" fill="url(#ascendMetalGrad)" class="logo-metal-poly" />
+            <polygon points="583,545 532,632 577,710 839,710 783,616 626,616" fill="url(#ascendMetalGrad)" class="logo-metal-poly" />
+          </svg>
+          <div>
+            <div class="font-display font-extrabold text-base sm:text-lg tracking-tight leading-none flex items-center gap-1">
+              <span>ASCEND</span>
+              <span class="text-gold-gradient">'26</span>
+            </div>
+            <div class="text-xs uppercase tracking-wider mt-1" style="color: var(--text-muted);">
+              DCMS · Univ. of Calicut
+            </div>
+          </div>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-1" aria-label="Primary Navigation">
+          <a href="events.html" class="nav-link">Events</a>
+          <a href="register.html" class="nav-link">Register</a>
+          <a href="sponsors.html" class="nav-link">Sponsors</a>
+          <a href="about.html" aria-current="page" class="nav-link is-active">About</a>
+          <a href="contact.html" class="nav-link">Contact</a>
+        </nav>
+
+        <div class="flex items-center gap-2.5">
+          <button id="themeToggleBtn" type="button" class="theme-toggle-btn min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Toggle Light/Dark Theme" title="Toggle Light / Dark Theme">
+            <svg id="themeIconSun" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg id="themeIconMoon" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+            </svg>
+          </button>
+
+          <a href="register.html" class="btn-gold hidden sm:inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold">
+            <span>Register</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </a>
+
+          <button id="mobileMenuBtn" type="button" class="lg:hidden theme-toggle-btn min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="Toggle Menu" aria-expanded="false">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mobileMenuDrawer" class="hidden lg:hidden border-t" style="border-color: var(--border-subtle); background: var(--bg-secondary);">
+      <div class="px-4 py-3 space-y-1">
+        <a href="events.html" class="nav-link flex items-center min-h-[44px] px-3">Events</a>
+        <a href="register.html" class="nav-link flex items-center min-h-[44px] px-3">Register</a>
+        <a href="sponsors.html" class="nav-link flex items-center min-h-[44px] px-3">Sponsors</a>
+        <a href="about.html" class="nav-link flex items-center min-h-[44px] px-3">About</a>
+        <a href="contact.html" class="nav-link flex items-center min-h-[44px] px-3">Contact</a>
+        <div class="pt-2">
+          <a href="register.html" class="btn-gold w-full min-h-[44px] py-2.5 text-sm flex items-center justify-center gap-2 font-semibold">
+            <span>Register</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main id="main-content" class="flex-grow">
+      <section class="py-12 sm:py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+          <!-- DCMS OVERVIEW -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center mb-14">
+            <div class="lg:col-span-6 space-y-4">
+              <h1 class="font-display text-3xl sm:text-4xl font-bold">About DCMS &amp; Our Team</h1>
+              <p class="text-base leading-relaxed" style="color: var(--text-secondary);">
+                The Department of Commerce and Management Studies (DCMS) at the University of Calicut hosts ASCEND '26 at its Thenhipalam campus in Kerala.
+              </p>
+              <p class="text-base leading-relaxed" style="color: var(--text-secondary);">
+                Faculty mentors and 31 student heads coordinate the competitions, logistics, and hospitality across both days.
+              </p>
+            </div>
+            <div class="lg:col-span-6">
+              <figure class="surface-card overflow-hidden">
+                <img src="assets/campus/uoc-admin-block.webp" alt="University of Calicut Administrative Block, Thenhipalam" width="1200" height="800" loading="lazy" class="w-full h-64 sm:h-72 object-cover block" />
+                <figcaption class="px-4 py-2.5 text-xs border-t" style="color: var(--text-muted); border-color: var(--border-subtle);">
+                  University of Calicut Campus · Thenhipalam, Kerala
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <!-- ASSOCIATED BODIES -->
+          <div class="border-t py-10 mb-10" style="border-color: var(--border-subtle);">
+            <h2 class="font-display text-2xl font-bold mb-6">Associated Bodies</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="surface-card p-5 flex items-start gap-4">
+                <img src="assets/ecosystem/iedc.png" alt="IEDC, University of Calicut" width="44" height="44" class="w-11 h-11 object-contain flex-shrink-0" loading="lazy" />
+                <div>
+                  <h3 class="font-bold text-base">IEDC</h3>
+                  <p class="text-sm mt-1" style="color: var(--text-secondary);">Innovation &amp; Entrepreneurship Development Centre, University of Calicut.</p>
+                </div>
+              </div>
+              <div class="surface-card p-5 flex items-start gap-4">
+                <img src="assets/ecosystem/cie.png" alt="Center for Innovation and Entrepreneurship (CIE)" width="44" height="44" class="w-11 h-11 object-contain flex-shrink-0" loading="lazy" />
+                <div>
+                  <h3 class="font-bold text-base">Center for Innovation &amp; Entrepreneurship</h3>
+                  <p class="text-sm mt-1" style="color: var(--text-secondary);">Supporting venture ideation and founder mentorship at the University of Calicut.</p>
+                </div>
+              </div>
+              <div class="surface-card p-5 flex items-start gap-4">
+                <img src="assets/ecosystem/placement-cell.png" alt="DCMS Placement Cell" width="44" height="44" class="w-11 h-11 object-contain flex-shrink-0" loading="lazy" />
+                <div>
+                  <h3 class="font-bold text-base">DCMS Placement Cell</h3>
+                  <p class="text-sm mt-1" style="color: var(--text-secondary);">Connecting DCMS management talent with industry recruiters.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FACULTY DIRECTORY -->
+          <div class="border-t py-10 mb-10" style="border-color: var(--border-subtle);">
+            <h2 class="font-display text-2xl font-bold mb-6">DCMS Faculty Directory</h2>
+            <div id="facultyGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+          </div>
+
+          <!-- STUDENT ORGANIZING TEAM -->
+          <div class="border-t pt-10" style="border-color: var(--border-subtle);">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+              <div>
+                <h2 class="font-display text-2xl font-bold">Student Organizing Team</h2>
+                <p class="text-sm mt-1" style="color: var(--text-secondary);">Filter by committee or search by name and role.</p>
+              </div>
+              <div class="w-full md:w-72">
+                <label for="teamSearchInput" class="sr-only">Search team member</label>
+                <input type="search" id="teamSearchInput" class="input-field" placeholder="Search name or role..." />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mb-6">
+              <button type="button" data-team-cat="All" class="btn-gold px-4 py-2 min-h-[44px] text-xs sm:text-sm font-semibold">All</button>
+              <button type="button" data-team-cat="Core Committee" class="btn-outline px-4 py-2 min-h-[44px] text-xs sm:text-sm font-semibold">Core Committee</button>
+              <button type="button" data-team-cat="Event Heads" class="btn-outline px-4 py-2 min-h-[44px] text-xs sm:text-sm font-semibold">Event Heads</button>
+              <button type="button" data-team-cat="Committee Heads" class="btn-outline px-4 py-2 min-h-[44px] text-xs sm:text-sm font-semibold">Committee Heads</button>
+            </div>
+
+            <div id="studentTeamGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+            <p id="teamEmptyMsg" class="is-hidden text-sm py-8 text-center" style="color: var(--text-muted);">No matching team members found.</p>
+          </div>
+
+        </div>
+      </section>
+
+  </main>
+  <footer class="border-t py-10 mt-auto no-print" style="border-color: var(--border-subtle); background: var(--bg-secondary);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b" style="border-color: var(--border-subtle);">
+        <div class="flex items-center gap-3">
+          <svg viewBox="140 110 720 630" class="w-9 h-8" aria-hidden="true">
+            <polygon points="240,578 502,134 555,226 355,578" fill="url(#ascendGoldGrad)" />
+            <polygon points="162,710 222,616 377,616 581,267 758,578 645,578 581,465 430,710" fill="url(#ascendMetalGrad)" class="logo-metal-poly" />
+            <polygon points="583,545 532,632 577,710 839,710 783,616 626,616" fill="url(#ascendMetalGrad)" class="logo-metal-poly" />
+          </svg>
+          <div>
+            <div class="font-display font-extrabold text-base">ASCEND <span class="text-gold-gradient">'26</span></div>
+            <div class="text-xs" style="color: var(--text-muted);">27th Edition · DCMS, University of Calicut</div>
+          </div>
+        </div>
+
+        <nav class="flex flex-wrap gap-4 text-sm" aria-label="Footer Navigation">
+          <a href="events.html" class="hover:underline min-h-[44px] inline-flex items-center">Events</a>
+          <a href="register.html" class="hover:underline min-h-[44px] inline-flex items-center">Register</a>
+          <a href="sponsors.html" class="hover:underline min-h-[44px] inline-flex items-center">Sponsors</a>
+          <a href="about.html" class="hover:underline min-h-[44px] inline-flex items-center">About</a>
+          <a href="contact.html" class="hover:underline min-h-[44px] inline-flex items-center">Contact</a>
+          <a href="policies.html" class="hover:underline min-h-[44px] inline-flex items-center">Policies</a>
+        </nav>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs" style="color: var(--text-muted);">
+        <div>Department of Commerce and Management Studies (DCMS), University of Calicut, Thenhipalam, Kerala 673635</div>
+        <div class="flex flex-wrap gap-4">
+          <span>Instagram: <strong data-config-ig>TODO: @ascend-instagram</strong></span>
+          <span>Email: <strong data-config-email>TODO: official ASCEND email</strong></span>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <div id="toast" role="status" aria-live="polite">
+    <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastText">Done</span>
+  </div>
+  <script src="js/vendor/qrcode.js"></script>
+  <script src="js/data.js?v=4.0"></script>
+  <script src="js/app.js?v=4.0"></script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 | **Phase 1** | Self-hosted WOFF2 fonts (`Bricolage Grotesque` + `Instrument Sans`) | **done** | Dropped external Google Fonts (`Sora`, `Plus Jakarta Sans`, `Rajdhani`); preloaded display WOFF2 |
 | **Phase 1** | Wordmark & SVG lockups (light + dark) | **done** | Preserved chevron mark; added `assets/brand/ascend26-lockup-light.svg` & `dark.svg`. **ACTION REQUIRED:** Owner must confirm the `Bricolage Grotesque` wordmark change with faculty coordinator (`Mr. Hari Kumar C`). |
 | **Phase 1** | Regenerated brand/meta images & `Code.gs` header | **done** | Regenerated `apple-touch-icon.png`, `og-image.png` (1200×630), `assets/email-banner.png`, and updated `BANNER_IMG_URL` + PDF pass header in `apps-script/Code.gs` |
-| **Phase 2** | Multi-page structure & copy rewrite | **pending** | — |
+| **Phase 2** | Multi-page structure & copy rewrite | **done** | Built 7 clean-URL pages (`index`, `events`, `register`, `sponsors`, `about`, `contact`, `policies`) via `scripts/build.mjs`, plain copy, inline-SVG icons, FAQ, legacy `?pass=` redirect, `TODO`/`DRAFT` placeholders for blank `DECISIONS` |
 | **Phase 3** | Light-first editorial tokens & image compression | **pending** | — |
 | **Phase 4** | 3-step registration redesign | **pending** | — |
 | **Phase 5** | Signed pass keys, capacity cap, fee check & policies | **pending** | — |

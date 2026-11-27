@@ -38,7 +38,8 @@ var DESK_CONTACT_DISPLAY = '+91 97440 11164';
 
 var OFFICIAL_EMAIL = 'dcms.ascend26@gmail.com';
 var FEST_EMAIL = OFFICIAL_EMAIL;  // Replies go here; mail is sent by the Google account that owns this script.
-var INSTAGRAM_URL = 'https://instagram.com/ascend.dcms';
+var INSTAGRAM_HANDLE = 'TODO: @ascend-instagram';
+var INSTAGRAM_URL = 'https://ascend26.vercel.app/';
 var VENUE_TEXT = 'DCMS, University of Calicut, Thenhipalam, Malappuram, Kerala – 673635';
 var REGISTRATION_OPEN = true;        // false = reject NEW registrations here too (the website also has a switch)
 var REGISTRATION_CLOSES_AT = '';     // e.g. '2027-01-10T23:59:00+05:30' ('' = no deadline)
@@ -340,7 +341,7 @@ function buildEmailSignatureHtml_() {
             '<span>💬 <strong>Desk WhatsApp:</strong> <a href="' + DESK_WHATSAPP + '" style="color:#0f766e; text-decoration:none; font-weight:600;">' + DESK_CONTACT_DISPLAY + '</a> (' + esc_(DESK_CONTACT_NAME) + ')</span><br/>' +
             '<span>✉️ <strong>Official Email:</strong> <a href="mailto:' + OFFICIAL_EMAIL + '" style="color:#0f766e; text-decoration:none;">' + OFFICIAL_EMAIL + '</a></span> &nbsp;|&nbsp; ' +
             '<span>🌐 <strong>Web:</strong> <a href="https://ascend26.vercel.app/" style="color:#0f766e; text-decoration:none;">ascend26.vercel.app</a></span> &nbsp;|&nbsp; ' +
-            '<span>📸 <strong>Instagram:</strong> <a href="' + INSTAGRAM_URL + '" style="color:#0f766e; text-decoration:none;">@ascend.dcms</a></span>' +
+            '<span><strong>Instagram:</strong> ' + esc_(INSTAGRAM_HANDLE) + '</span>' +
           '</div>' +
         '</td>' +
       '</tr>' +

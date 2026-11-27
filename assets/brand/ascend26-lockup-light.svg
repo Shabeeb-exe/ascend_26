@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 120" width="560" height="120" role="img" aria-label="ASCEND '26">
+  <defs>
+    <linearGradient id="ascendGoldLight" x1="15%" y1="95%" x2="85%" y2="5%">
+      <stop offset="0%" stop-color="#8A6208"/>
+      <stop offset="50%" stop-color="#C89B2B"/>
+      <stop offset="100%" stop-color="#725006"/>
+    </linearGradient>
+    <linearGradient id="ascendMetalLight" x1="10%" y1="90%" x2="90%" y2="10%">
+      <stop offset="0%" stop-color="#22252C"/>
+      <stop offset="50%" stop-color="#525763"/>
+      <stop offset="100%" stop-color="#1B1D23"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(8, 12) scale(0.152) translate(-140, -110)">
+    <polygon points="240,578 502,134 555,226 355,578" fill="url(#ascendGoldLight)"/>
+    <polygon points="162,710 222,616 377,616 581,267 758,578 645,578 581,465 430,710" fill="url(#ascendMetalLight)"/>
+    <polygon points="583,545 532,632 577,710 839,710 783,616 626,616" fill="url(#ascendMetalLight)"/>
+  </g>
+  <text x="136" y="79" font-family="'Bricolage Grotesque', -apple-system, sans-serif" font-weight="800" font-size="60" letter-spacing="-0.025em" fill="#141311">ASCEND <tspan fill="#8A6208">'26</tspan></text>
+</svg>

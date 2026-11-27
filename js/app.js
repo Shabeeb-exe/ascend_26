@@ -1,366 +1,549 @@
-(() => {
-  'use strict';
+'use strict';
 
-  let activeEventCategory = 'all';
-  let selectedEventId = null;
-  let currentModalEventId = null;
-  let toastTimer = null;
+(function () {
+  const PAGE = document.body ? document.body.getAttribute('data-page') : '';
 
-  function getInitials(name) {
-    const cleaned = name.replace(/\(.*?\)/g, '').trim();
-    const parts = cleaned.split(/\s+/);
-    if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  // Legacy SPA redirect: keep /?pass=REF&phone=... and /#register links working
+  if (PAGE === 'home') {
+    const qs = window.location.search || '';
+    const hash = window.location.hash || '';
+    if (/(?:[?&])(pass|ref)=/i.test(qs) || hash === '#register' || hash.startsWith('#register?')) {
+      window.location.replace('register.html' + qs + hash);
+      return;
+    }
   }
 
-  function showToast(message) {
-    const toast = document.getElementById('appToast');
-    const msgEl = document.getElementById('appToastMessage');
-    msgEl.textContent = message;
-    toast.classList.add('is-visible');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toast.classList.remove('is-visible');
-    }, 3600);
+  // ---- Toast helper ----
+  const toastEl = document.getElementById('toast');
+  const toastTextEl = document.getElementById('toastText');
+  let toastTimer = null;
+  function showToast(msg) {
+    if (!toastEl || !toastTextEl) return;
+    toastTextEl.textContent = msg;
+    toastEl.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 3200);
   }
 
   function copyTextSafe(text) {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.className = 'sr-only';
-    document.body.appendChild(textarea);
-    textarea.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => showToast('Copied: ' + text),
+        () => fallbackCopy(text)
+      );
+    } else {
+      fallbackCopy(text);
+    }
+  }
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
     try {
       document.execCommand('copy');
-      showToast('Copied to clipboard: ' + text);
+      showToast('Copied: ' + text);
     } catch (err) {
-      showToast('Reference: ' + text);
+      showToast(text);
     }
-    document.body.removeChild(textarea);
+    document.body.removeChild(ta);
   }
 
-  const htmlRoot = document.documentElement;
-  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  // ---- Theme toggle ----
+  const htmlEl = document.documentElement;
+  const themeBtn = document.getElementById('themeToggleBtn');
+  const sunIcon = document.getElementById('themeIconSun');
+  const moonIcon = document.getElementById('themeIconMoon');
 
-  themeToggleBtn.addEventListener('click', () => {
-    const current = htmlRoot.getAttribute('data-theme') || 'dark';
-    const next = current === 'dark' ? 'light' : 'dark';
-    htmlRoot.setAttribute('data-theme', next);
-    showToast(next === 'dark' ? 'Obsidian & Gold Dark Theme enabled' : 'Alabaster & Gunmetal Light Theme enabled');
-  });
-
-  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-  const mobileDrawer = document.getElementById('mobileDrawer');
-  const menuIconBars = document.getElementById('menuIconBars');
-  const menuIconClose = document.getElementById('menuIconClose');
-
-  function closeMobileDrawer() {
-    mobileDrawer.classList.remove('is-open');
-    menuIconBars.classList.remove('is-hidden');
-    menuIconClose.classList.add('is-hidden');
-    mobileMenuBtn.setAttribute('aria-expanded', 'false');
-  }
-
-  mobileMenuBtn.addEventListener('click', () => {
-    const isOpen = mobileDrawer.classList.toggle('is-open');
-    menuIconBars.classList.toggle('is-hidden', isOpen);
-    menuIconClose.classList.toggle('is-hidden', !isOpen);
-    mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
-  });
-
-  const VIEW_KEYS = ['home', 'events', 'register', 'sponsorship', 'team', 'dcms', 'contact'];
-
-  function viewFromHash() {
-    const raw = window.location.hash.replace('#', '');
-    const key = raw.split('?')[0].split('&')[0];
-    return VIEW_KEYS.includes(key) ? key : 'home';
-  }
-
-  // Navigate by changing the URL hash so the browser Back button and deep links work.
-  function goTo(viewKey) {
-    if (window.location.hash === '#' + viewKey) {
-      switchView(viewKey);
-    } else {
-      window.location.hash = viewKey;
+  function applyTheme(theme) {
+    htmlEl.setAttribute('data-theme', theme);
+    try { localStorage.setItem('ascend26_theme', theme); } catch (err) {}
+    if (sunIcon && moonIcon) {
+      if (theme === 'dark') {
+        sunIcon.classList.remove('hidden');
+        moonIcon.classList.add('hidden');
+      } else {
+        sunIcon.classList.add('hidden');
+        moonIcon.classList.remove('hidden');
+      }
     }
   }
 
-  function switchView(viewKey) {
-    document.querySelectorAll('.spa-view').forEach((sec) => {
-      sec.classList.toggle('is-active', sec.id === 'view-' + viewKey);
+  let savedTheme = 'dark';
+  try { savedTheme = localStorage.getItem('ascend26_theme') || 'dark'; } catch (err) {}
+  applyTheme(savedTheme);
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const current = htmlEl.getAttribute('data-theme') || 'dark';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
     });
-    document.querySelectorAll('[data-nav]').forEach((btn) => {
-      if (btn.classList.contains('nav-link')) {
-        btn.classList.toggle('is-active', btn.getAttribute('data-nav') === viewKey);
+  }
+
+  // ---- Mobile menu ----
+  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+  const mobileDrawer = document.getElementById('mobileMenuDrawer');
+  if (mobileMenuBtn && mobileDrawer) {
+    mobileMenuBtn.addEventListener('click', () => {
+      const isHidden = mobileDrawer.classList.toggle('hidden');
+      mobileMenuBtn.setAttribute('aria-expanded', String(!isHidden));
+    });
+  }
+
+  // ---- Populate DECISIONS / SITE_CONFIG placeholders ----
+  if (typeof SITE_CONFIG !== 'undefined') {
+    document.querySelectorAll('[data-config-ig]').forEach((el) => {
+      if (SITE_CONFIG.instagramUrl) {
+        el.innerHTML = `<a href="${SITE_CONFIG.instagramUrl}" target="_blank" rel="noopener noreferrer" class="underline">${SITE_CONFIG.instagramHandle}</a>`;
+      } else {
+        el.textContent = SITE_CONFIG.instagramHandle || 'TODO: @ascend-instagram';
       }
     });
-    closeMobileDrawer();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelectorAll('[data-config-email]').forEach((el) => {
+      el.textContent = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.email) || 'TODO: official ASCEND email';
+    });
+    document.querySelectorAll('[data-config-phone]').forEach((el) => {
+      el.textContent = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.phone) || 'TODO: official contact phone';
+    });
+    document.querySelectorAll('[data-config-name]').forEach((el) => {
+      el.textContent = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.name) || 'TODO: official contact name';
+    });
   }
 
-  document.addEventListener('click', (e) => {
-    const navTrigger = e.target.closest('[data-nav]');
-    if (navTrigger) {
-      goTo(navTrigger.getAttribute('data-nav'));
-    }
-  });
-
-  window.addEventListener('hashchange', () => switchView(viewFromHash()));
-  if (window.location.hash && viewFromHash() !== 'home') {
-    switchView(viewFromHash());
+  // ---- Inline-SVG Line Icon Set (1.5px stroke, zero emojis) ----
+  function getEventIconSvg(key) {
+    const paths = {
+      award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>',
+      users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      'trending-up': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+      megaphone: '<path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+      briefcase: '<rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+      'help-circle': '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+      gavel: '<path d="M14 13l-7.5 7.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L11 10"/><path d="M16 16l6-6"/><path d="M8 8l6-6"/><path d="M9 7l8 8"/><path d="M21 11l-8-8"/>',
+      compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+      video: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>',
+      gamepad: '<line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/>'
+    };
+    return `<svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[key] || paths.award}</svg>`;
   }
 
-  const targetTimestamp = new Date(SITE_CONFIG.eventStartsAt).getTime();
-  if (SITE_CONFIG.datesTentative) document.getElementById('countdownNote').classList.remove('is-hidden');
-  const cdDays = document.getElementById('cdDays');
-  const cdHours = document.getElementById('cdHours');
-  const cdMinutes = document.getElementById('cdMinutes');
-  const cdSeconds = document.getElementById('cdSeconds');
-  const countdownGrid = document.getElementById('countdownGrid');
-  const countdownStatusBanner = document.getElementById('countdownStatusBanner');
-
-  function updateCountdown() {
-    const now = Date.now();
-    const diff = targetTimestamp - now;
-
-    if (diff <= 0) {
-      countdownGrid.classList.add('is-hidden');
-      countdownStatusBanner.classList.remove('is-hidden');
-      return;
-    }
-
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-    cdDays.textContent = String(days).padStart(2, '0');
-    cdHours.textContent = String(hours).padStart(2, '0');
-    cdMinutes.textContent = String(minutes).padStart(2, '0');
-    cdSeconds.textContent = String(seconds).padStart(2, '0');
-  }
-
-  updateCountdown();
-  setInterval(updateCountdown, 1000);
-
-  function renderSponsorsMarquee() {
-    const track1 = document.getElementById('sponsorsMarqueeTrack1');
-    const track2 = document.getElementById('sponsorsMarqueeTrack2');
-    const track3 = document.getElementById('sponsorsMarqueeTrack3');
-    const singleTrack = document.getElementById('sponsorsMarqueeTrack');
-
-    const renderTrack = (trackEl, items) => {
-      if (!trackEl) return;
-      const doubled = items.concat(items);
-      trackEl.innerHTML = doubled
-        .map(
-          (brand) => `
-          <div class="sponsor-logo-card" title="${brand.name}">
-            <img src="${brand.logo}" alt="${brand.name}" class="sponsor-logo-img" loading="lazy" />
+  // ---- Verified stats helper (hidden unless verified in SITE_CONFIG) ----
+  function renderVerifiedStats(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el || !SITE_CONFIG.verifiedStats || !SITE_CONFIG.verifiedStats.length) return;
+    el.classList.remove('is-hidden');
+    el.innerHTML = SITE_CONFIG.verifiedStats
+      .map(
+        (s) => `
+          <div class="surface-card p-4">
+            <div class="font-display text-2xl font-extrabold text-gold-gradient">${s.value}</div>
+            <div class="text-xs font-semibold mt-1" style="color: var(--text-secondary);">${s.label}</div>
           </div>
         `
-        )
-        .join('');
-    };
-
-    if (track1 && track2 && track3) {
-      renderTrack(track1, PAST_SPONSORS.slice(0, 10));
-      renderTrack(track2, PAST_SPONSORS.slice(10, 20));
-      renderTrack(track3, PAST_SPONSORS.slice(20, 30));
-    } else if (singleTrack) {
-      renderTrack(singleTrack, PAST_SPONSORS);
-    }
-  }
-  renderSponsorsMarquee();
-
-  const eventsGridContainer = document.getElementById('eventsGridContainer');
-  const eventsEmptyState = document.getElementById('eventsEmptyState');
-  const eventSearchInput = document.getElementById('eventSearchInput');
-
-  function renderEventsGrid() {
-    const query = eventSearchInput.value.trim().toLowerCase();
-    const filtered = EVENTS_DATA.filter((ev) => {
-      const matchesCat = activeEventCategory === 'all' || ev.category === activeEventCategory;
-      const matchesSearch =
-        !query ||
-        ev.title.toLowerCase().includes(query) ||
-        ev.skills.toLowerCase().includes(query) ||
-        ev.desc.toLowerCase().includes(query);
-      return matchesCat && matchesSearch;
-    });
-
-    if (filtered.length === 0) {
-      eventsGridContainer.innerHTML = '';
-      eventsEmptyState.classList.remove('is-hidden');
-      return;
-    }
-
-    eventsEmptyState.classList.add('is-hidden');
-    eventsGridContainer.innerHTML = filtered
-      .map(
-        (ev) => `
-        <article class="surface-card surface-card-hover p-6 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-4">
-              <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider"
-                    style="background: var(--gold-tint); color: var(--gold-primary); border: 1px solid var(--gold-border);">
-                ${ev.category}
-              </span>
-              <span class="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-bold"
-                    style="background: var(--bg-elevated); color: var(--gold-primary); border: 1px solid var(--border-subtle);">
-                ${ev.icon}
-              </span>
-            </div>
-
-            <h2 class="font-display text-xl font-bold">${ev.title}</h2>
-            <div class="flex items-center justify-between mt-1">
-              <span class="text-xs font-semibold" style="color: var(--gold-primary);">${ev.format}</span>
-              <span class="text-xs font-bold text-amber-400">Fee: ₹${ev.fee}${SITE_CONFIG.feePerPerson ? ' / person' : ''}</span>
-            </div>
-
-            <p class="text-xs sm:text-sm leading-relaxed mt-3" style="color: var(--text-secondary);">
-              ${ev.desc}
-            </p>
-
-            <div class="mt-4 px-3 py-2 rounded-lg text-[11px] font-medium"
-                 style="background: var(--bg-elevated); color: var(--text-secondary);">
-              ${ev.skills}
-            </div>
-
-          </div>
-
-          <div class="mt-5 pt-4 border-t grid grid-cols-2 gap-2.5" style="border-color: var(--border-subtle);">
-            <button type="button" data-open-guidelines="${ev.id}" class="btn-outline py-2.5 text-xs">
-              View Guidelines
-            </button>
-            <button type="button" data-register-event="${ev.id}" class="btn-gold py-2.5 text-xs">
-              Register →
-            </button>
-          </div>
-        </article>
-      `
       )
       .join('');
   }
+  renderVerifiedStats('verifiedStatsRow');
+  renderVerifiedStats('sponsorsVerifiedStats');
 
-  renderEventsGrid();
-
-  document.getElementById('eventFilterTabs').addEventListener('click', (e) => {
-    const tab = e.target.closest('[data-event-cat]');
-    if (!tab) return;
-    activeEventCategory = tab.getAttribute('data-event-cat');
-    document.querySelectorAll('[data-event-cat]').forEach((b) => {
-      b.classList.toggle('is-active', b === tab);
-    });
-    renderEventsGrid();
-  });
-
-  eventSearchInput.addEventListener('input', renderEventsGrid);
-
-  document.getElementById('resetEventFilterBtn').addEventListener('click', () => {
-    activeEventCategory = 'all';
-    eventSearchInput.value = '';
-    document.querySelectorAll('[data-event-cat]').forEach((b) => {
-      b.classList.toggle('is-active', b.getAttribute('data-event-cat') === 'all');
-    });
-    renderEventsGrid();
-  });
-
-  document.addEventListener('click', (e) => {
-    const filterJump = e.target.closest('[data-filter-jump]');
-    if (filterJump) {
-      const cat = filterJump.getAttribute('data-filter-jump');
-      activeEventCategory = cat;
-      document.querySelectorAll('[data-event-cat]').forEach((b) => {
-        b.classList.toggle('is-active', b.getAttribute('data-event-cat') === cat);
-      });
-      renderEventsGrid();
-      goTo('events');
-    }
-
-    const jumpEvent = e.target.closest('[data-jump-event]');
-    if (jumpEvent) {
-      const evId = jumpEvent.getAttribute('data-jump-event');
-      openGuidelinesModal(evId);
-    }
-  });
-
-  function openGuidelinesModal(eventId) {
-    const ev = EVENTS_DATA.find((item) => item.id === eventId);
-    if (!ev) return;
-    currentModalEventId = ev.id;
-    document.getElementById('modalEventBadge').textContent = ev.category + ' Event';
-    document.getElementById('modalEventTitle').textContent = ev.title;
-    document.getElementById('modalEventDesc').textContent = ev.desc;
-    document.getElementById('modalEventFormat').textContent = ev.format;
-    document.getElementById('modalEventRules').innerHTML = ev.rules.map((r) => `<li>${r}</li>`).join('');
-    document.getElementById('eventGuidelinesModal').classList.add('is-open');
+  // ---- HOME PAGE ----
+  const homeEventsList = document.getElementById('homeEventsList');
+  if (homeEventsList && typeof EVENTS_DATA !== 'undefined') {
+    homeEventsList.innerHTML = EVENTS_DATA.map((ev) => {
+      const feeText = ev.maxTeam > 1 ? `₹${ev.fee}/person (₹${ev.fee * ev.maxTeam} team)` : `₹${ev.fee}`;
+      return `
+        <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start sm:items-center gap-3">
+            <span style="color: var(--gold-primary);">${getEventIconSvg(ev.icon)}</span>
+            <div>
+              <div class="font-bold text-base">${ev.title}</div>
+              <div class="text-xs sm:text-sm" style="color: var(--text-secondary);">${ev.format} · ${ev.category}</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-4 pl-8 sm:pl-0">
+            <span class="text-sm font-semibold" style="color: var(--gold-primary);">${feeText}</span>
+            <a href="register.html?event=${encodeURIComponent(ev.id)}" class="btn-outline px-3.5 py-2 min-h-[44px] inline-flex items-center text-xs font-semibold">
+              Register
+            </a>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
-  document.getElementById('modalRegisterTriggerBtn').addEventListener('click', () => {
-    document.getElementById('eventGuidelinesModal').classList.remove('is-open');
-    if (currentModalEventId) {
-      preselectEventAndNavigate(currentModalEventId);
-    }
-  });
+  const homeFaqList = document.getElementById('homeFaqList');
+  if (homeFaqList && typeof FAQ_DATA !== 'undefined') {
+    homeFaqList.innerHTML = FAQ_DATA.map(
+      (item) => `
+        <details class="py-4 group">
+          <summary class="flex items-center justify-between gap-4 cursor-pointer font-semibold text-sm sm:text-base min-h-[44px] list-none">
+            <span>${item.q}</span>
+            <svg class="w-4 h-4 flex-shrink-0 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </summary>
+          <p class="mt-2 text-sm leading-relaxed" style="color: var(--text-secondary);">${item.a}</p>
+        </details>
+      `
+    ).join('');
+  }
 
-  const regMgmtContainer = document.getElementById('regManagementCheckboxes');
-  const regNonMgmtContainer = document.getElementById('regNonManagementCheckboxes');
+  // ---- SPONSORS MARQUEE & GRID ----
+  const track1 = document.getElementById('sponsorsMarqueeTrack1');
+  const track2 = document.getElementById('sponsorsMarqueeTrack2');
+  if (track1 && track2 && typeof PAST_SPONSORS !== 'undefined') {
+    const buildPill = (sp) => `
+      <div class="sponsor-pill" title="${sp.name}">
+        <div class="sponsor-logo-plate">
+          <img src="${sp.logo}" alt="${sp.name}" loading="lazy" />
+        </div>
+        <span class="text-xs font-semibold whitespace-nowrap">${sp.name}</span>
+      </div>
+    `;
+    const half = Math.ceil(PAST_SPONSORS.length / 2);
+    const row1 = PAST_SPONSORS.slice(0, half);
+    const row2 = PAST_SPONSORS.slice(half);
+    track1.innerHTML = row1.map(buildPill).join('') + row1.map(buildPill).join('');
+    track2.innerHTML = row2.map(buildPill).join('') + row2.map(buildPill).join('');
+  }
+
+  const sponsorsGrid = document.getElementById('sponsorsGrid');
+  if (sponsorsGrid && typeof PAST_SPONSORS !== 'undefined') {
+    sponsorsGrid.innerHTML = PAST_SPONSORS.map(
+      (sp) => `
+        <div class="surface-card p-4 flex flex-col items-center justify-center text-center gap-2">
+          <div class="sponsor-logo-plate">
+            <img src="${sp.logo}" alt="${sp.name}" loading="lazy" />
+          </div>
+          <div class="text-xs font-semibold">${sp.name}</div>
+        </div>
+      `
+    ).join('');
+  }
+
+  // ---- EVENTS PAGE ----
+  const eventsGrid = document.getElementById('eventsGridContainer');
+  if (eventsGrid && typeof EVENTS_DATA !== 'undefined') {
+    let activeCat = 'All';
+
+    function renderEventsPage() {
+      const list = activeCat === 'All' ? EVENTS_DATA : EVENTS_DATA.filter((e) => e.category === activeCat);
+      eventsGrid.innerHTML = list
+        .map((ev, idx) => {
+          const isFeatured = activeCat === 'All' && idx === 0;
+          const totalTeamFee = ev.fee * ev.maxTeam;
+          const feeLabel = ev.maxTeam > 1 ? `₹${ev.fee} / person (₹${totalTeamFee} team)` : `₹${ev.fee}`;
+          return `
+            <article class="surface-card p-6 flex flex-col justify-between ${isFeatured ? 'md:col-span-2 lg:col-span-3' : ''}">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider" style="color: var(--gold-primary);">
+                    ${getEventIconSvg(ev.icon)}
+                    <span>${ev.category}</span>
+                  </span>
+                  <span class="text-xs font-semibold" style="color: var(--text-muted);">${ev.format}</span>
+                </div>
+                <h2 class="font-display text-xl sm:text-2xl font-bold">${ev.title}</h2>
+                <div class="text-sm font-bold mt-1" style="color: var(--gold-primary);">${feeLabel}</div>
+                <p class="text-sm mt-3 leading-relaxed" style="color: var(--text-secondary);">${ev.desc}</p>
+                <ul class="mt-4 space-y-1.5 text-xs leading-relaxed" style="color: var(--text-secondary);">
+                  ${ev.rulesSummary.map((line) => `<li>• ${line}</li>`).join('')}
+                </ul>
+                <details class="mt-4 border-t pt-3" style="border-color: var(--border-subtle);">
+                  <summary class="cursor-pointer text-xs font-semibold min-h-[44px] inline-flex items-center" style="color: var(--gold-primary);">
+                    Read full rules
+                  </summary>
+                  <ol class="mt-2 space-y-1.5 text-xs list-decimal pl-4 leading-relaxed" style="color: var(--text-secondary);">
+                    ${ev.rules.map((r) => `<li>${r}</li>`).join('')}
+                  </ol>
+                </details>
+              </div>
+              <div class="mt-5 pt-4 border-t" style="border-color: var(--border-subtle);">
+                <a href="register.html?event=${encodeURIComponent(ev.id)}" class="btn-gold w-full min-h-[44px] py-2.5 text-sm font-semibold inline-flex items-center justify-center">
+                  Register for ${ev.title}
+                </a>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    document.querySelectorAll('[data-filter-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCat = btn.getAttribute('data-filter-cat') || 'All';
+        document.querySelectorAll('[data-filter-cat]').forEach((b) => {
+          const active = b.getAttribute('data-filter-cat') === activeCat;
+          b.className = `${active ? 'btn-gold' : 'btn-outline'} px-4 py-2.5 min-h-[44px] text-sm font-semibold`;
+        });
+        renderEventsPage();
+      });
+    });
+
+    renderEventsPage();
+  }
+
+  const guidelinesList = document.getElementById('generalGuidelinesList');
+  if (guidelinesList && typeof GENERAL_GUIDELINES !== 'undefined') {
+    guidelinesList.innerHTML = GENERAL_GUIDELINES.map(
+      (g, i) => `
+        <div class="surface-card p-5">
+          <h3 class="font-bold text-base">${i + 1}. ${g.title}</h3>
+          <p class="text-sm mt-1.5 leading-relaxed" style="color: var(--text-secondary);">${g.desc}</p>
+        </div>
+      `
+    ).join('');
+  }
+
+  // ---- ABOUT PAGE (Faculty + Student Team) ----
+  const facultyGrid = document.getElementById('facultyGrid');
+  if (facultyGrid && typeof FACULTY_DATA !== 'undefined') {
+    facultyGrid.innerHTML = FACULTY_DATA.map(
+      (f) => `
+        <div class="surface-card p-5 flex items-start gap-4">
+          <div class="avatar-photo">
+            <img src="${f.photo}" alt="${f.name}" width="56" height="56" class="avatar-img" loading="lazy" />
+          </div>
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--gold-primary);">${f.badge}</span>
+            <h3 class="font-bold text-base mt-0.5">${f.name}</h3>
+            <p class="text-xs mt-1" style="color: var(--text-secondary);">${f.role}</p>
+            ${f.phoneDisplay ? `<a href="tel:${f.phoneRaw}" class="inline-block text-xs font-semibold mt-2 min-h-[44px] leading-[44px]" style="color: var(--gold-primary);">${f.phoneDisplay}</a>` : ''}
+          </div>
+        </div>
+      `
+    ).join('');
+  }
+
+  const studentTeamGrid = document.getElementById('studentTeamGrid');
+  if (studentTeamGrid && typeof TEAM_DATA !== 'undefined') {
+    let activeTeamCat = 'All';
+    const teamSearchInput = document.getElementById('teamSearchInput');
+    const teamEmptyMsg = document.getElementById('teamEmptyMsg');
+
+    function renderTeam() {
+      const q = (teamSearchInput ? teamSearchInput.value : '').trim().toLowerCase();
+      const filtered = TEAM_DATA.filter((m) => {
+        if (activeTeamCat !== 'All' && m.category !== activeTeamCat) return false;
+        return !q || m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q) || m.category.toLowerCase().includes(q);
+      });
+      if (teamEmptyMsg) teamEmptyMsg.classList.toggle('is-hidden', filtered.length > 0);
+      studentTeamGrid.innerHTML = filtered
+        .map(
+          (m) => `
+            <div class="surface-card p-5 flex items-start gap-3.5">
+              <div class="avatar-photo">
+                <img src="${m.photo}" alt="${m.name}" width="56" height="56" class="avatar-img" loading="lazy" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold uppercase" style="color: var(--gold-primary);">${m.category}</div>
+                <h3 class="font-bold text-sm sm:text-base mt-0.5">${m.name}</h3>
+                <div class="text-xs mt-0.5" style="color: var(--text-secondary);">${m.role}</div>
+                ${m.phoneDisplay ? `<a href="tel:+${m.phoneRaw}" class="inline-block text-xs font-semibold mt-1" style="color: var(--gold-primary);">${m.phoneDisplay}</a>` : ''}
+              </div>
+            </div>
+          `
+        )
+        .join('');
+    }
+
+    document.querySelectorAll('[data-team-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTeamCat = btn.getAttribute('data-team-cat') || 'All';
+        document.querySelectorAll('[data-team-cat]').forEach((b) => {
+          const active = b.getAttribute('data-team-cat') === activeCatSafe(activeTeamCat);
+          b.className = `${active ? 'btn-gold' : 'btn-outline'} px-4 py-2 min-h-[44px] text-xs sm:text-sm font-semibold`;
+        });
+        renderTeam();
+      });
+    });
+    function activeCatSafe(c) { return c; }
+
+    if (teamSearchInput) teamSearchInput.addEventListener('input', renderTeam);
+    renderTeam();
+  }
+
+  // ---- REGISTER PAGE ----
+  const delegateRegForm = document.getElementById('delegateRegForm');
+  if (!delegateRegForm) return;
+
+  const regMgmtContainer = document.getElementById('regMgmtEventsContainer');
+  const regNonMgmtContainer = document.getElementById('regNonMgmtEventsContainer');
   const selectedEventsCountBadge = document.getElementById('selectedEventsCountBadge');
   const teamMembersDynamicSection = document.getElementById('teamMembersDynamicSection');
   const teamSizeHintText = document.getElementById('teamSizeHintText');
   const teamRosterCountPill = document.getElementById('teamRosterCountPill');
+  const regErrorBanner = document.getElementById('regErrorBanner');
 
+  let selectedEventId = null;
   const teammateCache = {};
-  function saveCurrentTeammateInputs() {
-    for (let i = 2; i <= 4; i++) {
-      const nameEl = document.getElementById(`tmName_${i}`);
-      if (nameEl) {
-        teammateCache[i] = {
-          name: nameEl.value,
-          phone: document.getElementById(`tmPhone_${i}`)?.value || '',
-          email: document.getElementById(`tmEmail_${i}`)?.value || '',
-          program: document.getElementById(`tmProgram_${i}`)?.value || '',
-          programOther: document.getElementById(`tmProgramOther_${i}`)?.value || '',
-          year: document.getElementById(`tmYear_${i}`)?.value || '',
-          diet: document.getElementById(`tmDiet_${i}`)?.value || ''
-        };
+
+  const PAYLOAD_KEY = 'ascend26.lastPayload';
+  const STORE_KEY = 'ascend26.registration';
+  function persistLastPayload(p) {
+    try { localStorage.setItem(PAYLOAD_KEY, JSON.stringify(p)); } catch (err) {}
+  }
+  function recallLastPayload() {
+    try { return JSON.parse(localStorage.getItem(PAYLOAD_KEY) || 'null'); } catch (err) { return null; }
+  }
+  function rememberRegistration(ref, phone) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ref: ref, phone: phone })); } catch (err) {}
+  }
+  function recallRegistration() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (err) { return null; }
+  }
+
+  let lastPayload = recallLastPayload();
+  let latestRefId = (lastPayload && lastPayload.refId) || '';
+
+  function makeRefId() {
+    const t = Date.now().toString(36).slice(-5).toUpperCase();
+    const r = Math.floor(Math.random() * 1296).toString(36).toUpperCase().padStart(2, '0');
+    return 'ASC26-' + t + r;
+  }
+
+  function normalizePhone(raw) {
+    let d = String(raw).replace(/\D/g, '');
+    if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+    if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+    return /^[6-9]\d{9}$/.test(d) ? d : null;
+  }
+
+  function isValidEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  }
+
+  function sheetSafe(v) {
+    const str = String(v == null ? '' : v).slice(0, 500);
+    return /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+  }
+
+  function sheetPayloadOf(p) {
+    const out = {};
+    Object.keys(p).forEach((k) => {
+      if (!k.startsWith('__')) out[k] = p[k];
+    });
+    return out;
+  }
+
+  function showRegError(msg) {
+    if (!regErrorBanner) return;
+    regErrorBanner.textContent = msg;
+    regErrorBanner.classList.remove('is-hidden');
+    regErrorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function setSyncNotice(state) {
+    const n = document.getElementById('syncNotice');
+    if (!n) return;
+    n.classList.toggle('is-hidden', state !== 'failed');
+    if (state === 'failed') {
+      n.textContent = 'Notice: Could not reach the registration server. Please use WhatsApp or retry in a moment.';
+    }
+  }
+
+  function syncToSheet(payload) {
+    fetch(SITE_CONFIG.sheetEndpoint, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    })
+      .then(() => setSyncNotice('ok'))
+      .catch((err) => {
+        console.error('Sheet sync error:', err);
+        setSyncNotice('failed');
+      });
+  }
+
+  function renderUpiQr(text) {
+    const box = document.getElementById('upiQrContainer');
+    if (!box) return;
+    try {
+      if (typeof qrcode === 'undefined') throw new Error('qrcode lib missing');
+      const qr = qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      box.innerHTML = qr.createImgTag(5, 0);
+      const img = box.querySelector('img');
+      if (img) {
+        img.className = 'w-full h-full object-contain block mx-auto';
+        img.alt = 'UPI Payment QR Code';
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.display = 'block';
       }
+    } catch (err) {
+      box.innerHTML = '<div class="p-3 text-xs text-red-600 font-medium text-center">QR unavailable — use the Pay button or UPI ID below.</div>';
+    }
+  }
+
+  function registrationIsOpen() {
+    if (!SITE_CONFIG.registrationOpen) return false;
+    if (SITE_CONFIG.registrationClosesAt && Date.now() > new Date(SITE_CONFIG.registrationClosesAt).getTime()) return false;
+    return true;
+  }
+
+  function applyRegistrationState() {
+    const open = registrationIsOpen();
+    document.getElementById('regFormGrid').classList.toggle('is-hidden', !open);
+    document.getElementById('regClosedNotice').classList.toggle('is-hidden', open);
+    const closedWa = document.getElementById('regClosedWa');
+    if (closedWa) {
+      closedWa.setAttribute('href', 'https://wa.me/' + SITE_CONFIG.coordinatorWhatsApp + '?text=' + encodeURIComponent("Hello ASCEND desk, I have a query about ASCEND '26 registration."));
+    }
+    const note = document.getElementById('regDeadlineNote');
+    if (note && open && SITE_CONFIG.registrationClosesAt) {
+      note.textContent =
+        'Registrations close ' +
+        new Date(SITE_CONFIG.registrationClosesAt).toLocaleString('en-IN', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) +
+        ' IST';
+      note.classList.remove('is-hidden');
+    } else if (note) {
+      note.classList.add('is-hidden');
+    }
+  }
+  applyRegistrationState();
+
+  function saveCurrentTeammateInputs() {
+    for (let i = 2; i <= SITE_CONFIG.maxRoster; i++) {
+      const nEl = document.getElementById(`tmName_${i}`);
+      if (!nEl) continue;
+      teammateCache[i] = {
+        name: nEl.value || '',
+        phone: document.getElementById(`tmPhone_${i}`)?.value || '',
+        email: document.getElementById(`tmEmail_${i}`)?.value || '',
+        program: document.getElementById(`tmProgram_${i}`)?.value || '',
+        programOther: document.getElementById(`tmProgramOther_${i}`)?.value || '',
+        year: document.getElementById(`tmYear_${i}`)?.value || '',
+        diet: document.getElementById(`tmDiet_${i}`)?.value || ''
+      };
     }
   }
 
   function setFieldDuplicateState(inputEl, warnEl, message) {
-    if (!inputEl) return;
+    if (!inputEl || !warnEl) return;
     if (message) {
-      inputEl.style.borderColor = '#EF4444';
-      inputEl.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.25)';
-      if (warnEl) {
-        warnEl.textContent = message;
-        warnEl.classList.remove('is-hidden');
-      }
+      inputEl.classList.add('input-error');
+      warnEl.textContent = message;
+      warnEl.classList.remove('is-hidden');
     } else {
-      inputEl.style.borderColor = '';
-      inputEl.style.boxShadow = '';
-      if (warnEl) {
-        warnEl.textContent = '';
-        warnEl.classList.add('is-hidden');
-      }
+      inputEl.classList.remove('input-error');
+      warnEl.textContent = '';
+      warnEl.classList.add('is-hidden');
     }
   }
 
   function checkRosterDuplicates(showAlertOnBlur = false) {
     const chosen = EVENTS_DATA.find((e) => e.id === selectedEventId);
     if (!chosen || chosen.maxTeam <= 1) return true;
-
-    const leadName = (document.getElementById('regName')?.value || '').trim();
-    const leadPhoneRaw = (document.getElementById('regPhone')?.value || '').trim();
-    const leadEmail = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
-    const leadPhone = normalizePhone(leadPhoneRaw) || '';
-
     const normName = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const leadName = document.getElementById('regName')?.value.trim() || '';
+    const leadPhone = normalizePhone(document.getElementById('regPhone')?.value || '') || '';
+    const leadEmail = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
     const cleanLeadName = normName(leadName);
-
     let hasDuplicate = false;
     let duplicateMsg = '';
 
@@ -368,73 +551,68 @@
       const nameInput = document.getElementById(`tmName_${i}`);
       const phoneInput = document.getElementById(`tmPhone_${i}`);
       const emailInput = document.getElementById(`tmEmail_${i}`);
+      if (!nameInput || !phoneInput || !emailInput) continue;
+
       const nameWarn = document.getElementById(`tmNameWarn_${i}`);
       const phoneWarn = document.getElementById(`tmPhoneWarn_${i}`);
       const emailWarn = document.getElementById(`tmEmailWarn_${i}`);
 
-      if (!nameInput || !phoneInput || !emailInput) continue;
-
-      const tmName = nameInput.value.trim();
-      const tmPhoneRaw = phoneInput.value.trim();
+      const cleanTmName = normName(nameInput.value.trim());
       const tmEmail = emailInput.value.trim().toLowerCase();
-      const tmPhone = normalizePhone(tmPhoneRaw) || '';
-      const cleanTmName = normName(tmName);
+      const tmPhone = normalizePhone(phoneInput.value.trim()) || '';
 
       setFieldDuplicateState(nameInput, nameWarn, '');
       setFieldDuplicateState(phoneInput, phoneWarn, '');
       setFieldDuplicateState(emailInput, emailWarn, '');
 
-      // Check Name Duplicate
       if (cleanTmName.length >= 3) {
         if (cleanLeadName.length >= 3 && cleanTmName === cleanLeadName) {
           hasDuplicate = true;
           duplicateMsg = `Team Member ${i} has the same name as Lead Delegate (${leadName}).`;
-          setFieldDuplicateState(nameInput, nameWarn, '⚠️ Cannot be the same as Lead Delegate (Member 1)');
+          setFieldDuplicateState(nameInput, nameWarn, 'Cannot match Lead Delegate');
         } else {
           for (let j = 2; j < i; j++) {
             const otherName = normName(document.getElementById(`tmName_${j}`)?.value || '');
             if (otherName.length >= 3 && cleanTmName === otherName) {
               hasDuplicate = true;
               duplicateMsg = `Team Member ${i} has the same name as Team Member ${j}.`;
-              setFieldDuplicateState(nameInput, nameWarn, `⚠️ Name is already entered for Team Member ${j}`);
+              setFieldDuplicateState(nameInput, nameWarn, `Matches Team Member ${j}`);
               break;
             }
           }
         }
       }
 
-      // Check Phone Duplicate
       if (tmPhone) {
         if (leadPhone && tmPhone === leadPhone) {
           hasDuplicate = true;
-          duplicateMsg = `Mobile number +91 ${tmPhone} is already used for Lead Delegate.`;
-          setFieldDuplicateState(phoneInput, phoneWarn, '⚠️ Mobile number cannot be the same as Lead Delegate');
+          duplicateMsg = `Mobile +91 ${tmPhone} is already used for Lead Delegate.`;
+          setFieldDuplicateState(phoneInput, phoneWarn, 'Cannot match Lead Delegate');
         } else {
           for (let j = 2; j < i; j++) {
             const otherPhone = normalizePhone(document.getElementById(`tmPhone_${j}`)?.value || '') || '';
             if (otherPhone && tmPhone === otherPhone) {
               hasDuplicate = true;
-              duplicateMsg = `Mobile number +91 ${tmPhone} is already used for Team Member ${j}.`;
-              setFieldDuplicateState(phoneInput, phoneWarn, `⚠️ Mobile number is already entered for Team Member ${j}`);
+              duplicateMsg = `Mobile +91 ${tmPhone} is already used for Team Member ${j}.`;
+              setFieldDuplicateState(phoneInput, phoneWarn, `Matches Team Member ${j}`);
               break;
             }
           }
         }
       }
 
-      // Check Email Duplicate
       if (tmEmail && isValidEmail(tmEmail)) {
         if (leadEmail && tmEmail === leadEmail) {
           hasDuplicate = true;
           duplicateMsg = `Email ${tmEmail} is already used for Lead Delegate.`;
-          setFieldDuplicateState(emailInput, emailWarn, '⚠️ Email cannot be the same as Lead Delegate');
+          setFieldDuplicateState(emailInput, emailWarn, 'Cannot match Lead Delegate');
         } else {
           for (let j = 2; j < i; j++) {
             const otherEmail = (document.getElementById(`tmEmail_${j}`)?.value || '').trim().toLowerCase();
             if (otherEmail && tmEmail === otherEmail) {
               hasDuplicate = true;
               duplicateMsg = `Email ${tmEmail} is already used for Team Member ${j}.`;
-              setFieldDuplicateState(emailInput, emailWarn, `⚠️ Email is already entered for Team Member ${j}`);
+              setFieldDuplicateState(emailInput, emailWarn, `Matches Team Member ${j}`);
               break;
             }
           }
@@ -443,14 +621,45 @@
     }
 
     if (hasDuplicate && showAlertOnBlur) {
-      showToast(duplicateMsg || 'Duplicate team member details detected. Each participant must have unique information.');
+      showToast(duplicateMsg || 'Duplicate team member details detected.');
     }
     return !hasDuplicate;
   }
 
+  function updateLiveFeeSummary() {
+    const liveFeeBreakdownEl = document.getElementById('regLiveFeeBreakdown');
+    const liveFeeTotalEl = document.getElementById('regLiveFeeTotal');
+    if (!liveFeeTotalEl || !liveFeeBreakdownEl) return;
+
+    const chosen = EVENTS_DATA.find((e) => e.id === selectedEventId);
+    if (!chosen) {
+      liveFeeTotalEl.textContent = '₹0';
+      liveFeeBreakdownEl.textContent = 'Select an event in Step 2 to view fee breakdown';
+      return;
+    }
+
+    const isSpot = chosen.id === 'reel-making' || chosen.id === 'spot-games';
+    const accomEl = document.getElementById('regAccommodation');
+    const isPaidAccom = accomEl && (accomEl.value.includes('Yes') || accomEl.value.includes('Paid'));
+    const spotFoodEl = document.getElementById('regSpotFood');
+    const hasSpotFood = isSpot && spotFoodEl && spotFoodEl.value.startsWith('Yes');
+
+    const baseFee = chosen.fee * chosen.maxTeam;
+    const accomFee = isPaidAccom ? 100 * chosen.maxTeam : 0;
+    const foodFee = hasSpotFood ? 100 : 0;
+    const totalFee = baseFee + accomFee + foodFee;
+
+    const parts = [];
+    parts.push(chosen.maxTeam > 1 ? `${chosen.title} (₹${chosen.fee} × ${chosen.maxTeam} = ₹${baseFee})` : `${chosen.title} (₹${baseFee})`);
+    if (accomFee > 0) parts.push(chosen.maxTeam > 1 ? `Paid Stay (${chosen.maxTeam} × ₹100 = ₹${accomFee})` : `Paid Stay (₹${accomFee})`);
+    if (foodFee > 0) parts.push(`Festival Lunch (₹${foodFee})`);
+
+    liveFeeTotalEl.textContent = '₹' + totalFee;
+    liveFeeBreakdownEl.textContent = parts.length > 1 ? `${parts.join(' + ')} = ₹${totalFee}` : parts[0];
+  }
+
   function renderRegisterEventCards() {
     saveCurrentTeammateInputs();
-
     const buildCard = (ev) => {
       const isSelected = selectedEventId === ev.id;
       const isTeam = ev.maxTeam > 1;
@@ -462,32 +671,29 @@
           </div>
           <div class="flex-grow min-w-0 flex items-center justify-between gap-2.5">
             <div class="min-w-0 pr-1">
-              <div class="font-bold text-sm text-slate-100 leading-snug">${ev.title}</div>
-              <div class="text-[11px] mt-0.5" style="color: var(--text-muted);">${ev.format}</div>
+              <div class="font-bold text-sm leading-snug">${ev.title}</div>
+              <div class="text-xs mt-0.5" style="color: var(--text-muted);">${ev.format}</div>
             </div>
             <div class="text-right flex-shrink-0">
-              <div class="text-xs sm:text-sm font-bold text-amber-400 whitespace-nowrap">
-                ₹${ev.fee}${isTeam ? '<span class="text-[10px] sm:text-[11px] font-normal text-slate-300"> / person</span>' : ''}
+              <div class="text-xs sm:text-sm font-bold whitespace-nowrap" style="color: var(--gold-primary);">
+                ₹${ev.fee}${isTeam ? '<span class="text-xs font-normal" style="color: var(--text-muted);"> / person</span>' : ''}
               </div>
-              ${isTeam ? `<div class="text-[10px] text-slate-400 font-medium whitespace-nowrap mt-0.5">(₹${ev.fee * ev.maxTeam} / team)</div>` : ''}
+              ${isTeam ? `<div class="text-xs whitespace-nowrap mt-0.5" style="color: var(--text-muted);">(₹${ev.fee * ev.maxTeam} / team)</div>` : ''}
             </div>
           </div>
         </div>
       `;
     };
 
-    regMgmtContainer.innerHTML = EVENTS_DATA.filter((e) => e.category === 'Management').map(buildCard).join('');
-    regNonMgmtContainer.innerHTML = EVENTS_DATA.filter((e) => e.category === 'Non-Management').map(buildCard).join('');
+    if (regMgmtContainer) regMgmtContainer.innerHTML = EVENTS_DATA.filter((e) => e.category === 'Management').map(buildCard).join('');
+    if (regNonMgmtContainer) regNonMgmtContainer.innerHTML = EVENTS_DATA.filter((e) => e.category === 'Non-Management').map(buildCard).join('');
 
     const chosen = EVENTS_DATA.find((e) => e.id === selectedEventId);
-    if (chosen) {
-      selectedEventsCountBadge.textContent = '1 Selected: ' + chosen.title;
-    } else {
-      selectedEventsCountBadge.textContent = 'No Event Selected';
+    if (selectedEventsCountBadge) {
+      selectedEventsCountBadge.textContent = chosen ? '1 Selected: ' + chosen.title : 'No Event Selected';
     }
 
     const container = document.getElementById('teamMembersInputsContainer');
-
     if (!chosen || chosen.maxTeam <= 1) {
       teamMembersDynamicSection.classList.add('is-hidden');
       if (container) container.innerHTML = '';
@@ -495,8 +701,9 @@
       teamMembersDynamicSection.classList.remove('is-hidden');
       const needed = chosen.maxTeam - 1;
       if (teamRosterCountPill) teamRosterCountPill.textContent = `${chosen.maxTeam} Members Total`;
-      teamSizeHintText.textContent = `${chosen.title} requires a contingent team of exactly ${chosen.maxTeam} members representing the same institution. Lead Delegate is Member 1. Complete verified details for the remaining ${needed} teammate${needed > 1 ? 's' : ''}:`;
-
+      if (teamSizeHintText) {
+        teamSizeHintText.textContent = `${chosen.title} requires ${chosen.maxTeam} members from the same institution. Lead Delegate is Member 1. Enter details for the remaining ${needed} teammate${needed > 1 ? 's' : ''}:`;
+      }
       let cardsHtml = '';
       for (let i = 2; i <= chosen.maxTeam; i++) {
         const cached = teammateCache[i] || {};
@@ -505,24 +712,24 @@
             <div class="teammate-card-header">
               <div class="flex items-center gap-3">
                 <span class="teammate-num-badge">0${i}</span>
-                <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-100">Team Member ${i}</span>
+                <span class="text-xs sm:text-sm font-bold uppercase tracking-wider">Team Member ${i}</span>
               </div>
               <span class="teammate-inst-badge">Same Institution</span>
             </div>
             <div class="teammate-grid">
               <div>
                 <label for="tmName_${i}">Full Name *</label>
-                <input type="text" id="tmName_${i}" name="tm_name_${i}" autocomplete="off" data-lpignore="true" data-1p-ignore="true" class="input-field text-sm" placeholder="Member ${i} Name" value="${cached.name || ''}" required />
+                <input type="text" id="tmName_${i}" autocomplete="off" class="input-field text-sm" placeholder="Member ${i} Name" value="${cached.name || ''}" required />
                 <div id="tmNameWarn_${i}" class="roster-field-warn is-hidden"></div>
               </div>
               <div>
                 <label for="tmPhone_${i}">Phone / WhatsApp *</label>
-                <input type="tel" id="tmPhone_${i}" name="tm_phone_${i}" autocomplete="off" data-lpignore="true" data-1p-ignore="true" class="input-field text-sm" placeholder="+91 98765 43210" value="${cached.phone || ''}" required />
+                <input type="tel" id="tmPhone_${i}" autocomplete="off" class="input-field text-sm" placeholder="+91 98765 43210" value="${cached.phone || ''}" required />
                 <div id="tmPhoneWarn_${i}" class="roster-field-warn is-hidden"></div>
               </div>
               <div>
                 <label for="tmEmail_${i}">Email Address *</label>
-                <input type="email" id="tmEmail_${i}" name="tm_email_${i}" autocomplete="off" data-lpignore="true" data-1p-ignore="true" class="input-field text-sm" placeholder="member${i}@gmail.com" value="${cached.email || ''}" required />
+                <input type="email" id="tmEmail_${i}" autocomplete="off" class="input-field text-sm" placeholder="member${i}@gmail.com" value="${cached.email || ''}" required />
                 <div id="tmEmailWarn_${i}" class="roster-field-warn is-hidden"></div>
               </div>
               <div>
@@ -544,7 +751,7 @@
                 </select>
                 <div id="tmProgramOtherWrap_${i}" class="${cached.program === 'Other' ? '' : 'is-hidden'} mt-2.5">
                   <label for="tmProgramOther_${i}">Specify Department / Program *</label>
-                  <input type="text" id="tmProgramOther_${i}" name="tm_program_other_${i}" class="input-field text-sm" placeholder="e.g., B.Voc Banking, Integrated M.Sc" value="${cached.programOther || ''}" autocomplete="off" />
+                  <input type="text" id="tmProgramOther_${i}" class="input-field text-sm" placeholder="e.g., B.Voc Banking" value="${cached.programOther || ''}" autocomplete="off" />
                 </div>
               </div>
               <div>
@@ -575,123 +782,43 @@
       }
     }
 
-    // Dynamic visibility for food notices and lead dietary field
     const foodFlagshipNotice = document.getElementById('foodFlagshipNotice');
     const foodSpotOptionBox = document.getElementById('foodSpotOptionBox');
     const leadDietaryFieldWrap = document.getElementById('leadDietaryFieldWrap');
     const regDietaryEl = document.getElementById('regDietary');
-
     const isSpot = selectedEventId === 'reel-making' || selectedEventId === 'spot-games';
 
     if (foodFlagshipNotice && foodSpotOptionBox) {
-      if (isSpot) {
-        foodFlagshipNotice.classList.add('is-hidden');
-        foodSpotOptionBox.classList.remove('is-hidden');
-      } else {
-        foodFlagshipNotice.classList.remove('is-hidden');
-        foodSpotOptionBox.classList.add('is-hidden');
-      }
+      foodFlagshipNotice.classList.toggle('is-hidden', isSpot);
+      foodSpotOptionBox.classList.toggle('is-hidden', !isSpot);
     }
-
     if (leadDietaryFieldWrap && regDietaryEl) {
-      if (isSpot) {
-        leadDietaryFieldWrap.classList.add('is-hidden');
-        regDietaryEl.removeAttribute('required');
-      } else {
-        leadDietaryFieldWrap.classList.remove('is-hidden');
-        regDietaryEl.setAttribute('required', 'required');
-      }
+      leadDietaryFieldWrap.classList.toggle('is-hidden', isSpot);
+      if (isSpot) regDietaryEl.removeAttribute('required');
+      else regDietaryEl.setAttribute('required', 'required');
     }
-
     updateLiveFeeSummary();
   }
 
-  function updateLiveFeeSummary() {
-    const liveFeeBreakdownEl = document.getElementById('regLiveFeeBreakdown');
-    const liveFeeTotalEl = document.getElementById('regLiveFeeTotal');
-    if (!liveFeeTotalEl || !liveFeeBreakdownEl) return;
-
-    const chosen = EVENTS_DATA.find((e) => e.id === selectedEventId);
-    if (!chosen) {
-      liveFeeTotalEl.textContent = '₹0';
-      liveFeeBreakdownEl.textContent = 'Select an event above in Step 02 to view fee breakdown';
-      return;
-    }
-
-    const isSpot = chosen.id === 'reel-making' || chosen.id === 'spot-games';
-    const accomEl = document.getElementById('regAccommodation');
-    const isPaidAccom = accomEl && (accomEl.value.includes('Yes') || accomEl.value.includes('Paid'));
-
-    const spotFoodEl = document.getElementById('regSpotFood');
-    const hasSpotFood = isSpot && spotFoodEl && spotFoodEl.value.startsWith('Yes');
-
-    const baseFee = chosen.fee * chosen.maxTeam;
-    const accomFee = isPaidAccom ? (100 * chosen.maxTeam) : 0;
-    const foodFee = hasSpotFood ? 100 : 0;
-    const totalFee = baseFee + accomFee + foodFee;
-
-    let parts = [];
-    if (chosen.maxTeam > 1) {
-      parts.push(`${chosen.title} (₹${chosen.fee} × ${chosen.maxTeam} = ₹${baseFee})`);
-    } else {
-      parts.push(`${chosen.title} (₹${baseFee})`);
-    }
-
-    if (accomFee > 0) {
-      if (chosen.maxTeam > 1) {
-        parts.push(`Paid Stay (${chosen.maxTeam} × ₹100 = ₹${accomFee})`);
-      } else {
-        parts.push(`Paid Stay (₹${accomFee})`);
-      }
-    }
-
-    if (foodFee > 0) {
-      parts.push(`Festival Lunch (₹${foodFee})`);
-    }
-
-    liveFeeTotalEl.textContent = '₹' + totalFee;
-    liveFeeBreakdownEl.textContent = parts.length > 1 ? `${parts.join(' + ')} = ₹${totalFee}` : parts[0];
+  // Preselect event from URL ?event=<id>
+  const urlParams = new URLSearchParams(window.location.search);
+  const preEvent = urlParams.get('event');
+  if (preEvent && EVENTS_DATA.some((e) => e.id === preEvent)) {
+    selectedEventId = preEvent;
   }
 
   const regAccomEl = document.getElementById('regAccommodation');
-  if (regAccomEl) {
-    regAccomEl.addEventListener('change', updateLiveFeeSummary);
-  }
+  if (regAccomEl) regAccomEl.addEventListener('change', updateLiveFeeSummary);
   const regSpotFoodEl = document.getElementById('regSpotFood');
-  if (regSpotFoodEl) {
-    regSpotFoodEl.addEventListener('change', updateLiveFeeSummary);
-  }
+  if (regSpotFoodEl) regSpotFoodEl.addEventListener('change', updateLiveFeeSummary);
 
   renderRegisterEventCards();
 
-  function selectRegisterEvent(eventId) {
-    selectedEventId = eventId;
-    renderRegisterEventCards();
-  }
-
-  function preselectEventAndNavigate(eventId) {
-    selectedEventId = eventId;
-    renderRegisterEventCards();
-    document.getElementById('registrationPassSection').classList.add('is-hidden');
-    goTo('register');
-    const ev = EVENTS_DATA.find((e) => e.id === eventId);
-    if (ev) showToast(ev.title + ' selected in your registration form!');
-  }
-
   document.addEventListener('click', (e) => {
-    const openGuide = e.target.closest('[data-open-guidelines]');
-    if (openGuide) {
-      openGuidelinesModal(openGuide.getAttribute('data-open-guidelines'));
-    }
-
-    const regEvBtn = e.target.closest('[data-register-event]');
-    if (regEvBtn) {
-      preselectEventAndNavigate(regEvBtn.getAttribute('data-register-event'));
-    }
-
     const selectCard = e.target.closest('[data-select-reg-event]');
     if (selectCard) {
-      selectRegisterEvent(selectCard.getAttribute('data-select-reg-event'));
+      selectedEventId = selectCard.getAttribute('data-select-reg-event');
+      renderRegisterEventCards();
     }
   });
 
@@ -701,135 +828,82 @@
     if (!card || e.target !== card) return;
     e.preventDefault();
     const id = card.getAttribute('data-select-reg-event');
-    selectRegisterEvent(id);
+    selectedEventId = id;
+    renderRegisterEventCards();
     const again = document.querySelector('[data-select-reg-event="' + id + '"]');
     if (again) again.focus();
   });
 
-  const delegateRegForm = document.getElementById('delegateRegForm');
-  const regErrorBanner = document.getElementById('regErrorBanner');
-  const PAYLOAD_KEY = 'ascend26.lastPayload';
-  function persistLastPayload(p) {
-    try { localStorage.setItem(PAYLOAD_KEY, JSON.stringify(p)); } catch (err) {}
-  }
-  function recallLastPayload() {
-    try { return JSON.parse(localStorage.getItem(PAYLOAD_KEY) || 'null'); } catch (err) { return null; }
-  }
-
-  let lastPayload = recallLastPayload();
-  let latestRefId = (lastPayload && lastPayload.refId) || '';
-
-  // Unique-enough reference ID (time-based + random), kept stable if the user edits & resubmits.
-  function makeRefId() {
-    const t = Date.now().toString(36).slice(-5).toUpperCase();
-    const r = Math.floor(Math.random() * 1296).toString(36).toUpperCase().padStart(2, '0');
-    return 'ASC26-' + t + r;
-  }
-
-  function normalizePhone(raw) {
-    let d = String(raw).replace(/\D/g, '');
-    if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
-    if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
-    return /^[6-9]\d{9}$/.test(d) ? d : null;
-  }
-
-  function isValidEmail(v) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-  }
-
-  // Stops spreadsheet formula injection (=, +, -, @ at the start of a cell).
-  function sheetSafe(v) {
-    const str = String(v == null ? '' : v).slice(0, 500);
-    return /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
-  }
-
-  function showRegError(msg) {
-    regErrorBanner.textContent = msg;
-    regErrorBanner.classList.remove('is-hidden');
-    regErrorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-
-  // Fee for one event: per participant (fee x people, clamped to the event's team size) or flat.
-  function feeLine(ev, rosterSize) {
-    const people = SITE_CONFIG.feePerPerson ? Math.min(Math.max(rosterSize, ev.minTeam), ev.maxTeam) : 1;
-    return { ev: ev, people: people, amount: ev.fee * people };
-  }
-
-  function setSyncNotice(state) {
-    const el = document.getElementById('syncNotice');
-    if (!el) return;
-    if (state === 'failed') {
-      el.textContent =
-        'We could not reach the registration server (check your internet). Your details are still on this page — please also send them to the desk on WhatsApp so your registration is not lost.';
-      el.classList.remove('is-hidden');
-    } else {
-      el.classList.add('is-hidden');
-    }
-  }
-
-  function syncToSheet(payload) {
-    fetch(SITE_CONFIG.sheetEndpoint, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    })
-      .then(() => setSyncNotice('ok'))
-      .catch((err) => {
-        console.error('Sheet sync error:', err);
-        setSyncNotice('failed');
-      });
-  }
-
-  function renderUpiQr(text) {
-    const box = document.getElementById('upiQrContainer');
-    if (!box) return;
-    try {
-      if (typeof qrcode === 'undefined') throw new Error('qrcode lib missing');
-      const qr = qrcode(0, 'M');
-      qr.addData(text);
-      qr.make();
-      // Generate clean <img> tag with data URI for 100% reliable mobile & desktop rendering
-      box.innerHTML = qr.createImgTag(5, 0);
-      const img = box.querySelector('img');
-      if (img) {
-        img.className = 'w-full h-full object-contain block mx-auto';
-        img.alt = 'UPI Payment QR Code';
-        img.style.width = '100%';
-        img.style.height = '100%';
-        img.style.display = 'block';
+  const regProgramSelect = document.getElementById('regProgram');
+  const regProgramOtherWrap = document.getElementById('regProgramOtherWrap');
+  const regProgramOtherInput = document.getElementById('regProgramOther');
+  if (regProgramSelect && regProgramOtherWrap) {
+    regProgramSelect.addEventListener('change', () => {
+      const isOther = regProgramSelect.value === 'Other';
+      regProgramOtherWrap.classList.toggle('is-hidden', !isOther);
+      if (regProgramOtherInput) {
+        if (isOther) {
+          regProgramOtherInput.setAttribute('required', 'required');
+          regProgramOtherInput.focus();
+        } else {
+          regProgramOtherInput.removeAttribute('required');
+          regProgramOtherInput.value = '';
+        }
       }
-    } catch (err) {
-      console.error('QR generation error:', err);
-      box.innerHTML = '<div class="p-3 text-xs text-red-600 font-medium text-center">QR unavailable — use the Pay button or UPI ID below.</div>';
-    }
+    });
   }
 
-  function registrationIsOpen() {
-    if (!SITE_CONFIG.registrationOpen) return false;
-    if (SITE_CONFIG.registrationClosesAt && Date.now() > new Date(SITE_CONFIG.registrationClosesAt).getTime()) return false;
-    return true;
-  }
-
-  function applyRegistrationState() {
-    const open = registrationIsOpen();
-    document.getElementById('regFormGrid').classList.toggle('is-hidden', !open);
-    document.getElementById('regClosedNotice').classList.toggle('is-hidden', open);
-    document
-      .getElementById('regClosedWa')
-      .setAttribute('href', 'https://wa.me/' + SITE_CONFIG.coordinatorWhatsApp + '?text=' + encodeURIComponent("Hello, I have a query about ASCEND '26 registration."));
-    const note = document.getElementById('regDeadlineNote');
-    if (open && SITE_CONFIG.registrationClosesAt) {
-      note.textContent =
-        'Registrations close on ' +
-        new Date(SITE_CONFIG.registrationClosesAt).toLocaleString('en-IN', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) +
-        ' IST';
-      note.classList.remove('is-hidden');
-    } else {
-      note.classList.add('is-hidden');
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.classList && e.target.classList.contains('tm-prog-select')) {
+      const idx = e.target.getAttribute('data-member');
+      const wrap = document.getElementById(`tmProgramOtherWrap_${idx}`);
+      const inp = document.getElementById(`tmProgramOther_${idx}`);
+      if (wrap) {
+        const isOther = e.target.value === 'Other';
+        wrap.classList.toggle('is-hidden', !isOther);
+        if (inp) {
+          if (isOther) {
+            inp.setAttribute('required', 'required');
+            inp.focus();
+          } else {
+            inp.removeAttribute('required');
+            inp.value = '';
+          }
+        }
+      }
     }
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target && ['regName', 'regPhone', 'regEmail'].includes(e.target.id)) {
+      checkRosterDuplicates(false);
+    } else if (e.target && e.target.id && (e.target.id.startsWith('tmName_') || e.target.id.startsWith('tmPhone_') || e.target.id.startsWith('tmEmail_'))) {
+      checkRosterDuplicates(false);
+    }
+  });
+  document.addEventListener('focusout', (e) => {
+    if (e.target && e.target.id && (e.target.id.startsWith('tmName_') || e.target.id.startsWith('tmPhone_') || e.target.id.startsWith('tmEmail_'))) {
+      checkRosterDuplicates(true);
+    }
+  });
+
+  const referralSelect = document.getElementById('regReferralSource');
+  const dcmsCard = document.getElementById('dcmsReferralCard');
+  const dcmsNameInput = document.getElementById('regDcmsStudentName');
+  if (referralSelect && dcmsCard) {
+    referralSelect.addEventListener('change', () => {
+      const isDcms = referralSelect.value === 'Student from DCMS, University of Calicut';
+      dcmsCard.classList.toggle('is-hidden', !isDcms);
+      if (dcmsNameInput) {
+        if (isDcms) {
+          dcmsNameInput.setAttribute('required', 'required');
+          dcmsNameInput.focus();
+        } else {
+          dcmsNameInput.removeAttribute('required');
+        }
+      }
+    });
   }
-  applyRegistrationState();
 
   delegateRegForm.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -837,7 +911,7 @@
       applyRegistrationState();
       return;
     }
-    if (document.getElementById('regWebsite').value) return; // honeypot: bots only
+    if (document.getElementById('regWebsite').value) return;
 
     const name = document.getElementById('regName').value.trim();
     const email = document.getElementById('regEmail').value.trim();
@@ -874,10 +948,10 @@
     }
     const phone = normalizePhone(phoneRaw);
     if (!phone) {
-      return showRegError('Please enter a valid 10-digit Indian mobile number for Lead Delegate (e.g., 98765 43210).');
+      return showRegError('Please enter a valid 10-digit Indian mobile number for Lead Delegate.');
     }
     if (!selectedEventId) {
-      return showRegError('Please select one event in Step 02 to register.');
+      return showRegError('Please select one competition in Step 2.');
     }
 
     const chosenEvent = EVENTS_DATA.find((ev) => ev.id === selectedEventId);
@@ -892,34 +966,22 @@
 
     let finalLeadDiet = diet;
     if (isSpot) {
-      if (spotFoodVal.includes('Non-Vegetarian')) {
-        finalLeadDiet = 'Non-Veg (Paid Lunch)';
-      } else if (spotFoodVal.includes('Pure Vegetarian')) {
-        finalLeadDiet = 'Veg (Paid Lunch)';
-      } else {
-        finalLeadDiet = 'No Lunch Required';
-      }
+      if (spotFoodVal.includes('Non-Vegetarian')) finalLeadDiet = 'Non-Veg (Paid Lunch)';
+      else if (spotFoodVal.includes('Pure Vegetarian')) finalLeadDiet = 'Veg (Paid Lunch)';
+      else finalLeadDiet = 'No Lunch Required';
     } else {
       if (!diet) {
         document.getElementById('regDietary').focus();
         return showRegError('Please select Dietary Preference for Lead Delegate.');
       }
-      finalLeadDiet = diet;
     }
 
-    // Build and validate full contingent roster
     const normName = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const cleanLeadName = normName(name);
-
-    const roster = [
-      { index: 1, name: name, email: email, phone: phone, program: finalLeadProgram, year: year, diet: finalLeadDiet, isLead: true }
-    ];
-    const usedNames = new Map();
-    usedNames.set(cleanLeadName, 'Lead Delegate (' + name + ')');
-    const usedPhones = new Map();
-    usedPhones.set(phone, 'Lead Delegate (' + name + ')');
-    const usedEmails = new Map();
-    usedEmails.set(email.toLowerCase(), 'Lead Delegate (' + name + ')');
+    const roster = [{ index: 1, name, email, phone, program: finalLeadProgram, year, diet: finalLeadDiet, isLead: true }];
+    const usedNames = new Map([[cleanLeadName, `Lead Delegate (${name})`]]);
+    const usedPhones = new Map([[phone, `Lead Delegate (${name})`]]);
+    const usedEmails = new Map([[email.toLowerCase(), `Lead Delegate (${name})`]]);
 
     if (chosenEvent.maxTeam > 1) {
       for (let i = 2; i <= chosenEvent.maxTeam; i++) {
@@ -941,82 +1003,65 @@
         const tmDiet = tmDietEl ? tmDietEl.value : '';
 
         if (!tmName || !tmEmail || !tmPhoneRaw) {
-          return showRegError(`Please complete all required fields for Team Member ${i} (Full Name, Phone, and Email).`);
+          return showRegError(`Please complete Name, Phone, and Email for Team Member ${i}.`);
         }
         if (!isValidEmail(tmEmail)) {
           tmEmailEl.focus();
-          return showRegError(`Please enter a valid email address for Team Member ${i} (${tmName || 'Member ' + i}).`);
+          return showRegError(`Please enter a valid email address for Team Member ${i}.`);
         }
         const tmPhone = normalizePhone(tmPhoneRaw);
         if (!tmPhone) {
           tmPhoneEl.focus();
-          return showRegError(`Please enter a valid 10-digit mobile number for Team Member ${i} (${tmName || 'Member ' + i}).`);
+          return showRegError(`Please enter a valid 10-digit mobile number for Team Member ${i}.`);
         }
         if (!tmProg) {
-          tmProgEl && tmProgEl.focus();
-          return showRegError(`Please select Department / Program for Team Member ${i} (${tmName || 'Member ' + i}).`);
+          tmProgEl?.focus();
+          return showRegError(`Please select Department / Program for Team Member ${i}.`);
         }
         let finalTmProg = tmProg;
         if (tmProg === 'Other') {
           const customTmProg = document.getElementById(`tmProgramOther_${i}`) ? document.getElementById(`tmProgramOther_${i}`).value.trim() : '';
           if (!customTmProg) {
             document.getElementById(`tmProgramOther_${i}`)?.focus();
-            return showRegError(`Please specify Department / Program for Team Member ${i} (${tmName || 'Member ' + i}).`);
+            return showRegError(`Please specify Department / Program for Team Member ${i}.`);
           }
           finalTmProg = customTmProg;
         }
         if (!tmYear) {
-          tmYearEl && tmYearEl.focus();
-          return showRegError(`Please select Year of Study for Team Member ${i} (${tmName || 'Member ' + i}).`);
+          tmYearEl?.focus();
+          return showRegError(`Please select Year of Study for Team Member ${i}.`);
         }
         if (!tmDiet) {
-          tmDietEl && tmDietEl.focus();
-          return showRegError(`Please select Dietary Preference for Team Member ${i} (${tmName || 'Member ' + i}).`);
+          tmDietEl?.focus();
+          return showRegError(`Please select Dietary Preference for Team Member ${i}.`);
         }
 
         const cleanTmName = normName(tmName);
         if (cleanTmName.length >= 3 && usedNames.has(cleanTmName)) {
-          setFieldDuplicateState(tmNameEl, document.getElementById(`tmNameWarn_${i}`), `⚠️ Cannot duplicate name of ${usedNames.get(cleanTmName)}`);
           tmNameEl.focus();
-          return showRegError(`Duplicate participant name: Team Member ${i} has the same name as ${usedNames.get(cleanTmName)}. Each member in the contingent must be an individual student representing your institution.`);
+          return showRegError(`Duplicate participant name: Team Member ${i} matches ${usedNames.get(cleanTmName)}.`);
         }
         if (usedPhones.has(tmPhone)) {
-          setFieldDuplicateState(tmPhoneEl, document.getElementById(`tmPhoneWarn_${i}`), `⚠️ Mobile number already entered for ${usedPhones.get(tmPhone)}`);
           tmPhoneEl.focus();
-          return showRegError(`Duplicate mobile number: +91 ${tmPhone} is entered for both ${usedPhones.get(tmPhone)} and Team Member ${i} (${tmName}). Each team member must provide their own unique mobile number.`);
+          return showRegError(`Duplicate mobile number: +91 ${tmPhone} is used for both ${usedPhones.get(tmPhone)} and Team Member ${i}.`);
         }
         if (usedEmails.has(tmEmail.toLowerCase())) {
-          setFieldDuplicateState(tmEmailEl, document.getElementById(`tmEmailWarn_${i}`), `⚠️ Email already entered for ${usedEmails.get(tmEmail.toLowerCase())}`);
           tmEmailEl.focus();
-          return showRegError(`Duplicate email address: ${tmEmail} is entered for both ${usedEmails.get(tmEmail.toLowerCase())} and Team Member ${i} (${tmName}). Each team member must provide their own unique email address.`);
+          return showRegError(`Duplicate email address: ${tmEmail} is used for both ${usedEmails.get(tmEmail.toLowerCase())} and Team Member ${i}.`);
         }
 
         usedNames.set(cleanTmName, `Team Member ${i} (${tmName})`);
         usedPhones.set(tmPhone, `Team Member ${i} (${tmName})`);
         usedEmails.set(tmEmail.toLowerCase(), `Team Member ${i} (${tmName})`);
-
-        roster.push({
-          index: i,
-          name: tmName,
-          email: tmEmail,
-          phone: tmPhone,
-          program: finalTmProg,
-          year: tmYear,
-          diet: tmDiet,
-          isLead: false
-        });
+        roster.push({ index: i, name: tmName, email: tmEmail, phone: tmPhone, program: finalTmProg, year: tmYear, diet: tmDiet, isLead: false });
       }
     }
 
-    const referralEl = document.getElementById('regReferralSource');
-    const referralSource = referralEl ? referralEl.value : '';
-    const dcmsNameEl = document.getElementById('regDcmsStudentName');
-    const dcmsStudentName = dcmsNameEl ? dcmsNameEl.value.trim() : '';
-    const dcmsBatchEl = document.getElementById('regDcmsStudentBatch');
-    const dcmsStudentBatch = dcmsBatchEl ? dcmsBatchEl.value : '';
-
+    const referralSource = referralSelect ? referralSelect.value : '';
+    const dcmsStudentName = dcmsNameInput ? dcmsNameInput.value.trim() : '';
+    const dcmsStudentBatch = document.getElementById('regDcmsStudentBatch')?.value || '';
     if (!referralSource) {
-      return showRegError('Please let us know how you heard about ASCEND \'26 in Step 03.');
+      return showRegError('Please select how you heard about ASCEND \'26.');
     }
     if (referralSource === 'Student from DCMS, University of Calicut' && !dcmsStudentName) {
       return showRegError('Please enter the name of the DCMS student who referred you.');
@@ -1025,43 +1070,26 @@
     const referralSummary = referralSource === 'Student from DCMS, University of Calicut'
       ? `DCMS Referral: ${dcmsStudentName} (${dcmsStudentBatch})`
       : referralSource;
-
-    const combinedNotes = [
-      notes ? `Notes: ${notes}` : '',
-      `Source: ${referralSummary}`
-    ].filter(Boolean).join(' | ');
+    const combinedNotes = [notes ? `Notes: ${notes}` : '', `Source: ${referralSummary}`].filter(Boolean).join(' | ');
 
     const consentEl = document.getElementById('regTermsConsent');
     if (consentEl && !consentEl.checked) {
-      return showRegError('Please acknowledge the Festival Guidelines and Partner Terms to proceed.');
+      return showRegError('Please confirm participant accuracy and agree to the guidelines and policies.');
     }
 
     regErrorBanner.classList.add('is-hidden');
-
     if (!latestRefId) latestRefId = makeRefId();
 
     const isPaidAccom = accom.includes('Yes') || accom.includes('Paid');
     const baseFee = chosenEvent.fee * chosenEvent.maxTeam;
-    const accomFee = isPaidAccom ? (100 * chosenEvent.maxTeam) : 0;
+    const accomFee = isPaidAccom ? 100 * chosenEvent.maxTeam : 0;
     const foodFee = hasSpotFood ? 100 : 0;
     const totalFee = baseFee + accomFee + foodFee;
 
-    let feeParts = [];
-    if (chosenEvent.maxTeam > 1) {
-      feeParts.push(`${chosenEvent.title} (₹${chosenEvent.fee} × ${chosenEvent.maxTeam} members = ₹${baseFee})`);
-    } else {
-      feeParts.push(`${chosenEvent.title} (₹${baseFee})`);
-    }
-    if (accomFee > 0) {
-      if (chosenEvent.maxTeam > 1) {
-        feeParts.push(`Paid Campus Stay (${chosenEvent.maxTeam} persons × ₹100 = ₹${accomFee})`);
-      } else {
-        feeParts.push(`Paid Campus Stay (₹${accomFee})`);
-      }
-    }
-    if (foodFee > 0) {
-      feeParts.push(`Festival Lunch (₹${foodFee})`);
-    }
+    const feeParts = [];
+    feeParts.push(chosenEvent.maxTeam > 1 ? `${chosenEvent.title} (₹${chosenEvent.fee} × ${chosenEvent.maxTeam} members = ₹${baseFee})` : `${chosenEvent.title} (₹${baseFee})`);
+    if (accomFee > 0) feeParts.push(chosenEvent.maxTeam > 1 ? `Paid Campus Stay (${chosenEvent.maxTeam} persons × ₹100 = ₹${accomFee})` : `Paid Campus Stay (₹${accomFee})`);
+    if (foodFee > 0) feeParts.push(`Festival Lunch (₹${foodFee})`);
     const feeBreakdown = feeParts.length > 1 ? `${feeParts.join(' + ')} = ₹${totalFee}` : feeParts[0];
 
     const upiLink =
@@ -1074,64 +1102,17 @@
     document.getElementById('upiPayNowBtn').setAttribute('href', upiLink);
     document.getElementById('upiIdDisplay').textContent = SITE_CONFIG.upiId;
     document.getElementById('upiAmountDisplay').textContent = '₹' + totalFee;
-    const passTotalFeeDisplay = document.getElementById('passTotalFeeDisplay');
-    if (passTotalFeeDisplay) passTotalFeeDisplay.textContent = '₹' + totalFee;
     document.getElementById('utrInput').value = '';
-
-    document.getElementById('paymentGatewayBox').classList.remove('is-hidden');
-    const finalPassContent = document.getElementById('finalConfirmedPassContent');
-    if (finalPassContent) finalPassContent.classList.add('is-hidden');
-    setPassStatus('pending');
-
     document.getElementById('passRefId').textContent = latestRefId;
-    const passNameEl = document.getElementById('passName');
-    if (passNameEl) passNameEl.textContent = name;
-    const passContactEl = document.getElementById('passContact');
-    if (passContactEl) passContactEl.textContent = '+91 ' + phone + ' • ' + email;
-    const passCollegeEl = document.getElementById('passCollege');
-    if (passCollegeEl) passCollegeEl.textContent = college + ' (' + program + ', ' + year + ')';
-    const passAccomEl = document.getElementById('passAccom');
-    if (passAccomEl) passAccomEl.textContent = accom;
-    const passDietEl = document.getElementById('passDiet');
+    document.getElementById('passName').textContent = name;
 
     const vegCount = roster.filter((m) => m.diet === 'Veg' || m.diet.includes('Veg')).length;
     const nonVegCount = roster.filter((m) => m.diet === 'Non-Veg' || m.diet.includes('Non-Veg')).length;
     const dietarySummary = isSpot
       ? finalLeadDiet
-      : (roster.length > 1
-          ? `${nonVegCount} Non-Veg, ${vegCount} Veg (Lead: ${finalLeadDiet}; ` + roster.slice(1).map((m) => `M${m.index}: ${m.diet}`).join(', ') + ')'
-          : finalLeadDiet);
-    if (passDietEl) passDietEl.textContent = dietarySummary;
-
-    const passEventsList = document.getElementById('passEventsList');
-    if (passEventsList) {
-      passEventsList.innerHTML = `<span class="px-2.5 py-1 rounded-full text-xs font-bold"
-                     style="background: var(--gold-tint); color: var(--gold-primary); border: 1px solid var(--gold-border);">
-                 ${feeBreakdown}
-               </span>`;
-    }
-
-    const passTeamBlock = document.getElementById('passTeamBlock');
-    if (passTeamBlock) {
-      if (roster.length > 1) {
-        passTeamBlock.classList.remove('is-hidden');
-        const passTeamMembers = document.getElementById('passTeamMembers');
-        if (passTeamMembers) {
-          passTeamMembers.innerHTML = roster
-            .slice(1)
-            .map(
-              (m) =>
-                `<div class="py-1 border-b last:border-b-0 flex flex-wrap items-center justify-between gap-1 text-xs" style="border-color: var(--border-subtle);">
-                   <span class="font-bold text-slate-200">Member ${m.index}: ${m.name}</span>
-                   <span class="text-slate-400 font-mono">+91 ${m.phone} • ${m.diet}</span>
-                 </div>`
-            )
-            .join('');
-        }
-      } else {
-        passTeamBlock.classList.add('is-hidden');
-      }
-    }
+      : roster.length > 1
+        ? `${nonVegCount} Non-Veg, ${vegCount} Veg (Lead: ${finalLeadDiet}; ` + roster.slice(1).map((m) => `M${m.index}: ${m.diet}`).join(', ') + ')'
+        : finalLeadDiet;
 
     const teamDetailedSummary = roster.length > 1
       ? roster.slice(1).map((m) => `M${m.index}: ${m.name} (+91 ${m.phone}, ${m.email}, ${m.program} ${m.year}, ${m.diet})`).join('; ')
@@ -1144,7 +1125,7 @@
       email: sheetSafe(email),
       phone: phone,
       college: sheetSafe(college),
-      program: sheetSafe(program),
+      program: sheetSafe(finalLeadProgram),
       year: sheetSafe(year),
       events: sheetSafe(chosenEvent.title),
       feeBreakdown: sheetSafe(feeBreakdown),
@@ -1159,11 +1140,8 @@
       utr: ''
     };
 
-    const rosterWaList = roster
-      .map((m) => `${m.index}. ${m.name}${m.isLead ? ' (Lead)' : ''} — +91 ${m.phone} (${m.program} ${m.year}, ${m.diet})`)
-      .join('\n');
-
-    const waLines = [
+    const rosterWaList = roster.map((m) => `${m.index}. ${m.name}${m.isLead ? ' (Lead)' : ''} — +91 ${m.phone} (${m.program} ${m.year}, ${m.diet})`).join('\n');
+    lastPayload.__wa = [
       '*ASCEND \'26 — REGISTRATION (PAYMENT SUBMITTED)*',
       'Ref ID: *' + latestRefId + '*',
       'Event: *' + chosenEvent.title + '*',
@@ -1171,26 +1149,16 @@
       'Total Fee: *₹' + totalFee + '*',
       'Institution: *' + college + '*',
       '',
-      ...(roster.length > 1 ? [
-        '*TEAM ROSTER (' + roster.length + ' Members):*',
-        rosterWaList,
-        ''
-      ] : []),
+      ...(roster.length > 1 ? ['*TEAM ROSTER (' + roster.length + ' Members):*', rosterWaList, ''] : []),
       'Accommodation: ' + accom,
       'Food / Dietary: ' + dietarySummary,
       'Source: ' + referralSummary,
       notes ? 'Notes: ' + notes : '',
       'UTR / Txn ID: (see screenshot)'
-    ]
-      .filter(Boolean)
-      .join('\n');
-    lastPayload.__wa = waLines;
+    ].filter(Boolean).join('\n');
+
     persistLastPayload(lastPayload);
 
-    const passWaConfirm = document.getElementById('passWhatsappConfirmBtn');
-    if (passWaConfirm) {
-      passWaConfirm.setAttribute('href', 'https://wa.me/' + SITE_CONFIG.coordinatorWhatsApp + '?text=' + encodeURIComponent(waLines));
-    }
     const passWaHelp = document.getElementById('passWhatsappHelpBtn');
     if (passWaHelp) {
       passWaHelp.setAttribute('href', 'https://wa.me/' + SITE_CONFIG.coordinatorWhatsApp + '?text=' + encodeURIComponent('Hello ASCEND Desk, I need help with payment for Ref ID: ' + latestRefId));
@@ -1204,143 +1172,21 @@
 
     document.getElementById('registrationPassSection').classList.remove('is-hidden');
     document.getElementById('registrationPassSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    showToast('Registration saved as ' + latestRefId + '. Total Fee: ₹' + totalFee + ' — now complete payment via UPI.');
+    showToast('Registration saved as ' + latestRefId + '. Total Fee: ₹' + totalFee);
   });
 
-  const regConsentCheckbox = document.getElementById('regTermsConsent');
-  if (regConsentCheckbox) {
-    regConsentCheckbox.addEventListener('change', () => {
-      if (regConsentCheckbox.checked && regErrorBanner.textContent.includes('Partner Terms')) {
-        regErrorBanner.classList.add('is-hidden');
-      }
-    });
-  }
-
-  const referralSelect = document.getElementById('regReferralSource');
-  const dcmsCard = document.getElementById('dcmsReferralCard');
-  const dcmsNameInput = document.getElementById('regDcmsStudentName');
-  if (referralSelect && dcmsCard) {
-    referralSelect.addEventListener('change', () => {
-      const isDcms = referralSelect.value === 'Student from DCMS, University of Calicut';
-      dcmsCard.classList.toggle('is-hidden', !isDcms);
-      if (dcmsNameInput) {
-        if (isDcms) {
-          dcmsNameInput.setAttribute('required', 'required');
-          dcmsNameInput.focus();
-        } else {
-          dcmsNameInput.removeAttribute('required');
-          dcmsNameInput.value = '';
-        }
-      }
-      if (regErrorBanner && regErrorBanner.textContent.includes('heard about ASCEND')) {
-        regErrorBanner.classList.add('is-hidden');
-      }
-    });
-  }
-
-  // Dynamic "Other (Specify)" reveal for Lead Delegate
-  const regProgramEl = document.getElementById('regProgram');
-  const regProgramOtherWrap = document.getElementById('regProgramOtherWrap');
-  const regProgramOtherInput = document.getElementById('regProgramOther');
-  if (regProgramEl && regProgramOtherWrap) {
-    regProgramEl.addEventListener('change', () => {
-      const isOther = regProgramEl.value === 'Other';
-      regProgramOtherWrap.classList.toggle('is-hidden', !isOther);
-      if (regProgramOtherInput) {
-        if (isOther) {
-          regProgramOtherInput.setAttribute('required', 'required');
-          regProgramOtherInput.focus();
-        } else {
-          regProgramOtherInput.removeAttribute('required');
-          regProgramOtherInput.value = '';
-        }
-      }
-    });
-  }
-
-  // Dynamic "Other (Specify)" reveal for Teammates via delegation
-  const tmContainer = document.getElementById('teamMembersInputsContainer');
-  if (tmContainer) {
-    tmContainer.addEventListener('change', (e) => {
-      if (e.target && e.target.classList.contains('tm-prog-select')) {
-        const memberIdx = e.target.getAttribute('data-member');
-        const otherWrap = document.getElementById(`tmProgramOtherWrap_${memberIdx}`);
-        const otherInput = document.getElementById(`tmProgramOther_${memberIdx}`);
-        if (otherWrap) {
-          const isOther = e.target.value === 'Other';
-          otherWrap.classList.toggle('is-hidden', !isOther);
-          if (otherInput) {
-            if (isOther) {
-              otherInput.setAttribute('required', 'required');
-              otherInput.focus();
-            } else {
-              otherInput.removeAttribute('required');
-              otherInput.value = '';
-            }
-          }
-        }
-      }
-    });
-  }
-  if (dcmsNameInput) {
-    dcmsNameInput.addEventListener('input', () => {
-      if (regErrorBanner && regErrorBanner.textContent.includes('name of the DCMS student')) {
-        regErrorBanner.classList.add('is-hidden');
-      }
-    });
-  }
-
-  const rosterInputsContainer = document.getElementById('teamMembersInputsContainer');
-  if (rosterInputsContainer) {
-    rosterInputsContainer.addEventListener('input', () => checkRosterDuplicates(false));
-    rosterInputsContainer.addEventListener('change', () => checkRosterDuplicates(false));
-    rosterInputsContainer.addEventListener('focusout', (e) => {
-      if (e.target && e.target.matches && e.target.matches('input')) {
-        checkRosterDuplicates(true);
-      }
-    });
-  }
-
-  ['regName', 'regPhone', 'regEmail'].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.addEventListener('input', () => checkRosterDuplicates(false));
-      el.addEventListener('change', () => checkRosterDuplicates(false));
-    }
-  });
-
-  function sheetPayloadOf(p) {
-    const copy = Object.assign({}, p);
-    delete copy.__wa;
-    return copy;
-  }
-
-  function setPassStatus(state) {
-    const badge = document.getElementById('passStatusBadge');
-    if (!badge) return;
-    if (state === 'submitted') {
-      badge.textContent = 'Payment submitted — pending verification';
-      badge.style.color = '#34D399';
-    } else {
-      badge.textContent = 'Awaiting payment';
-      badge.style.color = '#FBBF24';
-    }
-  }
-
-  // The user says they paid. This records their submission and directs them to check status.
+  // ---- Payment confirmation button ----
   const confirmPaymentBtn = document.getElementById('confirmPaymentDoneBtn');
   if (confirmPaymentBtn) {
     confirmPaymentBtn.addEventListener('click', () => {
       const utrEl = document.getElementById('utrInput');
       const utr = utrEl ? utrEl.value.replace(/\s/g, '') : '';
       if (utr && !/^\d{12}$/.test(utr)) {
-        showToast('UPI transaction ID (UTR) is a 12-digit number. Leave it blank if you are unsure.');
-        if (utrEl) utrEl.focus();
+        showToast('UPI transaction ID (UTR) is a 12-digit number. Leave blank if unsure.');
+        utrEl?.focus();
         return;
       }
-      if (!lastPayload) {
-        lastPayload = recallLastPayload();
-      }
+      if (!lastPayload) lastPayload = recallLastPayload();
       if (!lastPayload && latestRefId) {
         lastPayload = {
           refId: latestRefId,
@@ -1358,36 +1204,19 @@
         }
         persistLastPayload(lastPayload);
         syncToSheet(sheetPayloadOf(lastPayload));
-        // Immediately render pending verification status so the delegate never sees an "unpaid" state
         renderStatus(fallbackStatusFromPayload(lastPayload), true);
       }
 
-      // Hide the payment gateway section
       document.getElementById('registrationPassSection').classList.add('is-hidden');
-
-      // Populate status check inputs and persist in localStorage
       const phoneToUse = (lastPayload && lastPayload.phone) ? lastPayload.phone : (document.getElementById('chkPhone')?.value || '');
       rememberRegistration(latestRefId, phoneToUse);
       document.getElementById('chkRef').value = latestRefId;
       if (phoneToUse) document.getElementById('chkPhone').value = phoneToUse;
 
-      showToast('Payment submitted! Checking your registration status...');
-
-      // Smooth scroll to status check section so they see their pass & pending verification
+      showToast('Payment submitted! Verification is under process.');
       document.getElementById('statusCheckSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-      // Run status check (auto-resolves from lastPayload if sheet write is in flight)
       checkStatus(latestRefId, phoneToUse, false, true);
     });
-  }
-
-  // ---- Status check: delegate sees confirmed pass after the desk marks YES in the sheet
-  const STORE_KEY = 'ascend26.registration';
-  function rememberRegistration(ref, phone) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ref: ref, phone: phone })); } catch (err) { /* private mode */ }
-  }
-  function recallRegistration() {
-    try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (err) { return null; }
   }
 
   function fallbackStatusFromPayload(p) {
@@ -1398,6 +1227,7 @@
       state: isPaid ? 'pending' : 'unpaid',
       refId: p.refId,
       name: p.name,
+      email: p.email,
       phone: p.phone,
       college: p.college,
       program: p.program,
@@ -1405,39 +1235,39 @@
       events: p.events,
       team: p.teamMembers,
       total: p.totalFee,
-      accommodation: p.accommodation
+      accommodation: p.accommodation,
+      utr: p.utr
     };
   }
 
   const chkMsg = document.getElementById('statusCheckMsg');
   function chkNotice(text, tone) {
+    if (!chkMsg) return;
     chkMsg.textContent = text;
-    chkMsg.style.color = tone === 'bad' ? '#FCA5A5' : '#FBBF24';
+    chkMsg.style.color = tone === 'bad' ? '#FCA5A5' : 'var(--gold-primary)';
     chkMsg.classList.toggle('is-hidden', !text);
   }
 
   function openPaymentGatewayFor(d) {
     if (!d) return;
     latestRefId = d.refId;
-
     const refId = d.refId;
     const totalFee = Number(d.total) || 0;
     const phone = d.phone || '';
 
-    // Reconstruct lastPayload if missing or mismatched
     if (!lastPayload || lastPayload.refId !== refId) {
       lastPayload = {
-        refId: refId,
+        refId,
         submittedAt: new Date().toISOString(),
         name: d.name || '',
         email: d.email || '',
-        phone: phone,
+        phone,
         college: d.college || '',
         program: d.program || '',
         year: d.year || '',
         events: d.events || '',
         feeBreakdown: d.breakdown || (d.events + (totalFee ? ' (₹' + totalFee + ')' : '')),
-        totalFee: totalFee,
+        totalFee,
         teamMembers: d.team || '',
         accommodation: d.accommodation || '',
         dietary: d.dietary || '',
@@ -1456,25 +1286,13 @@
       '&am=' + totalFee + '.00&cu=INR&tn=' + encodeURIComponent('Reg_' + refId);
 
     renderUpiQr(upiLink);
-
-    const upiRefDisplay = document.getElementById('upiRefDisplay');
-    if (upiRefDisplay) upiRefDisplay.textContent = refId;
-    const upiPayNowBtn = document.getElementById('upiPayNowBtn');
-    if (upiPayNowBtn) upiPayNowBtn.setAttribute('href', upiLink);
-    const upiIdDisplay = document.getElementById('upiIdDisplay');
-    if (upiIdDisplay) upiIdDisplay.textContent = SITE_CONFIG.upiId;
-    const upiAmountDisplay = document.getElementById('upiAmountDisplay');
-    if (upiAmountDisplay) upiAmountDisplay.textContent = '₹' + totalFee;
-    const passTotalFeeDisplay = document.getElementById('passTotalFeeDisplay');
-    if (passTotalFeeDisplay) passTotalFeeDisplay.textContent = '₹' + totalFee;
-
-    const passNameEl = document.getElementById('passName');
-    if (passNameEl) passNameEl.textContent = d.name || 'Delegate';
-    const passRefIdEl = document.getElementById('passRefId');
-    if (passRefIdEl) passRefIdEl.textContent = refId;
-
-    const utrInput = document.getElementById('utrInput');
-    if (utrInput) utrInput.value = d.utr || '';
+    document.getElementById('upiRefDisplay').textContent = refId;
+    document.getElementById('upiPayNowBtn').setAttribute('href', upiLink);
+    document.getElementById('upiIdDisplay').textContent = SITE_CONFIG.upiId;
+    document.getElementById('upiAmountDisplay').textContent = '₹' + totalFee;
+    document.getElementById('passName').textContent = d.name || 'Delegate';
+    document.getElementById('passRefId').textContent = refId;
+    document.getElementById('utrInput').value = d.utr || '';
 
     const passWaHelp = document.getElementById('passWhatsappHelpBtn');
     if (passWaHelp) {
@@ -1491,45 +1309,40 @@
   function renderStatus(d, shouldScroll = true) {
     const banner = document.getElementById('stBanner');
     const tones = {
-      confirmed: ['✅ REGISTRATION CONFIRMED — your payment is verified. Show this pass (with your college ID) at the ASCEND registration desk.', 'rgba(16,185,129,.12)', '#6EE7B7'],
-      pending: ['⏳ Payment verification is under process by the ASCEND desk. Show this pass at the desk on arrival; once verified, your registration status will update to confirmed.', 'rgba(245,158,11,.12)', '#FCD34D'],
-      unpaid: ['💳 Registration details saved. If you have already paid or submitted your UTR, payment verification is under process by the desk. If not, complete your UPI payment to proceed.', 'rgba(245,158,11,.12)', '#FCD34D'],
-      rejected: ['⚠️ We could not verify your payment. Tap "Retry Payment" below to submit your payment details or contact the ASCEND desk on WhatsApp.', 'rgba(239,68,68,.12)', '#FCA5A5']
+      confirmed: ['REGISTRATION CONFIRMED — your payment is verified. Show this pass with your college ID at the registration desk.', 'rgba(16,185,129,.12)', '#6EE7B7'],
+      pending: ['Payment verification is under process by the ASCEND desk. Show this pass at the desk on arrival; once verified, your pass updates to confirmed.', 'rgba(245,158,11,.12)', '#FCD34D'],
+      unpaid: ['Registration details saved. If you have already paid or submitted your UTR, payment verification is under process by the desk. Otherwise, complete your UPI payment below.', 'rgba(245,158,11,.12)', '#FCD34D'],
+      rejected: ['We could not verify your payment. Tap "Retry Payment" below to submit your payment details or contact the desk on WhatsApp.', 'rgba(239,68,68,.12)', '#FCA5A5']
     };
     const t = tones[d.state] || tones.pending;
     banner.textContent = t[0];
     banner.style.background = t[1];
     banner.style.color = t[2];
+
     document.getElementById('stName').textContent = d.name;
     document.getElementById('stRef').textContent = d.refId;
-    document.getElementById('stCollege').textContent = d.college + ' (' + d.program + ', ' + d.year + ')';
+    document.getElementById('stCollege').textContent = d.college + (d.program ? ' (' + d.program + ', ' + d.year + ')' : '');
     document.getElementById('stEvents').textContent = d.events;
     const teamEl = document.getElementById('stTeam');
     if (d.team && d.team.includes(';')) {
-      teamEl.innerHTML = d.team
-        .split(';')
-        .map((part) => `<div class="py-0.5">• ${part.trim()}</div>`)
-        .join('');
+      teamEl.innerHTML = d.team.split(';').map((part) => `<div class="py-0.5">• ${part.trim()}</div>`).join('');
     } else {
       teamEl.textContent = d.team || '';
     }
     document.getElementById('stTeamWrap').classList.toggle('is-hidden', !d.team);
     document.getElementById('stFee').textContent = '₹' + d.total;
-    document.getElementById('stAccom').textContent = d.accommodation;
+    document.getElementById('stAccom').textContent = d.accommodation || '';
     document.getElementById('stPrintBtn').classList.toggle('is-hidden', d.state !== 'confirmed');
 
-    // Pay Now / Re-open Payment Gateway Button
     const stPayNow = document.getElementById('stPayNowBtn');
     if (stPayNow) {
       if (d.state !== 'confirmed') {
         stPayNow.classList.remove('is-hidden');
-        if (d.state === 'rejected') {
-          stPayNow.textContent = '💳 Retry Payment / View QR Code ↗';
-        } else if (d.state === 'unpaid') {
-          stPayNow.textContent = '💳 Complete Payment / View QR ↗';
-        } else {
-          stPayNow.textContent = '💳 View Payment QR & UTR Details ↗';
-        }
+        stPayNow.textContent = d.state === 'rejected'
+          ? 'Retry Payment / View QR Code'
+          : d.state === 'unpaid'
+            ? 'Complete Payment / View QR'
+            : 'View Payment QR & UTR Details';
         stPayNow.onclick = () => openPaymentGatewayFor(d);
       } else {
         stPayNow.classList.add('is-hidden');
@@ -1540,21 +1353,20 @@
     if (stNewReg) {
       stNewReg.onclick = () => {
         document.getElementById('registrationPassSection')?.classList.add('is-hidden');
-        const formEl = document.getElementById('delegateRegForm');
-        if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        delegateRegForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
     }
 
     const help = document.getElementById('stHelpBtn');
     if (help) {
       if (d.state === 'rejected') {
-        help.textContent = 'Contact the desk on WhatsApp ↗';
-        help.className = 'btn-outline px-5 py-2.5 text-xs sm:text-sm';
+        help.textContent = 'Contact the desk on WhatsApp';
+        help.className = 'btn-outline px-5 py-2.5 min-h-[44px] inline-flex items-center text-xs sm:text-sm';
         help.classList.remove('is-hidden');
         help.setAttribute('href', 'https://wa.me/' + SITE_CONFIG.coordinatorWhatsApp + '?text=' + encodeURIComponent('Hello, my payment could not be verified. Ref ID: ' + d.refId));
       } else if (d.state === 'pending') {
-        help.textContent = 'Send Payment Screenshot on WhatsApp ↗';
-        help.className = 'btn-gold px-5 py-2.5 text-xs sm:text-sm inline-flex items-center gap-1.5 font-bold';
+        help.textContent = 'Send Payment Screenshot on WhatsApp';
+        help.className = 'btn-gold px-5 py-2.5 min-h-[44px] text-xs sm:text-sm inline-flex items-center gap-1.5 font-bold';
         help.classList.remove('is-hidden');
         const waMsg = (lastPayload && lastPayload.__wa)
           ? lastPayload.__wa
@@ -1565,13 +1377,12 @@
       }
     }
 
-    // Render live scannable verification QR Code on confirmed pass
     const qrWrap = document.getElementById('stQrWrap');
     const qrContainer = document.getElementById('stQrContainer');
     if (qrWrap && qrContainer) {
       if (d.state === 'confirmed' && typeof qrcode !== 'undefined') {
         try {
-          const passLiveUrl = 'https://ascend26.vercel.app/?pass=' + encodeURIComponent(d.refId) + (d.phone ? '&phone=' + encodeURIComponent(d.phone) : '') + '#register';
+          const passLiveUrl = 'https://ascend26.vercel.app/register?pass=' + encodeURIComponent(d.refId) + (d.phone ? '&phone=' + encodeURIComponent(d.phone) : '');
           const qr = qrcode(0, 'M');
           qr.addData(passLiveUrl);
           qr.make();
@@ -1605,41 +1416,17 @@
     ref = String(ref).trim().toUpperCase().replace(/[\u2010-\u2015\u2212]/g, '-');
     document.getElementById('statusResult').classList.add('is-hidden');
     if (!/^ASC26-[0-9A-Z]{7}$/.test(ref) || !phone) {
-      if (!silent) chkNotice('Enter your Reference ID (ASC26-XXXXXXX) and the 10-digit mobile number you registered with.', 'bad');
+      if (!silent) chkNotice('Enter your Reference ID (ASC26-XXXXXXX) and your 10-digit mobile number.', 'bad');
       return;
     }
     const btn = document.getElementById('chkBtn');
     if (btn) btn.disabled = true;
     if (!silent) chkNotice('Checking…');
     try {
-      let q = '?action=status&ref=' + encodeURIComponent(ref);
-      if (phone) q += '&phone=' + encodeURIComponent(phone);
+      const q = '?action=status&ref=' + encodeURIComponent(ref) + '&phone=' + encodeURIComponent(phone);
       const res = await fetch(SITE_CONFIG.sheetEndpoint + q);
-      if (!res.ok) {
-        console.error('Status check HTTP error:', res.status, res.statusText);
-        if (lastPayload && lastPayload.refId === ref) {
-          chkNotice('');
-          renderStatus(fallbackStatusFromPayload(lastPayload), shouldScroll);
-          rememberRegistration(ref, phone);
-          return;
-        }
-        if (!silent) chkNotice('Unable to reach the server right now. Please check your connection and try again in a moment.', 'bad');
-        return;
-      }
-      let d;
-      try {
-        d = await res.json();
-      } catch (parseErr) {
-        console.error('Status check parse error:', parseErr);
-        if (lastPayload && lastPayload.refId === ref) {
-          chkNotice('');
-          renderStatus(fallbackStatusFromPayload(lastPayload), shouldScroll);
-          rememberRegistration(ref, phone);
-          return;
-        }
-        if (!silent) chkNotice('Unable to retrieve pass details. Please try again in a moment.', 'bad');
-        return;
-      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const d = await res.json();
       if (d && d.found) {
         if (lastPayload && lastPayload.refId === d.refId && lastPayload.paymentStatus && lastPayload.paymentStatus.toLowerCase().includes('paid') && d.state === 'unpaid') {
           d.state = 'pending';
@@ -1652,18 +1439,16 @@
         renderStatus(fallbackStatusFromPayload(lastPayload), shouldScroll);
         rememberRegistration(ref, phone);
       } else if (!silent) {
-        document.getElementById('statusResult').classList.add('is-hidden');
-        chkNotice('No registration found for that Reference ID and mobile number. Please check both details.', 'bad');
+        chkNotice('No registration found for that Reference ID and mobile number.', 'bad');
       }
     } catch (err) {
-      console.error('Status check network error:', err);
       if (lastPayload && lastPayload.refId === ref) {
         chkNotice('');
         renderStatus(fallbackStatusFromPayload(lastPayload), shouldScroll);
         rememberRegistration(ref, phone);
-        return;
+      } else if (!silent) {
+        chkNotice('Unable to reach the server right now. Please try again in a moment.', 'bad');
       }
-      if (!silent) chkNotice('Unable to connect to the server right now. Please check your internet connection and try again.', 'bad');
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -1688,30 +1473,13 @@
     window.print();
   });
 
-  // Helper to extract pass parameters from query string or hash
-  function getUrlPassParams() {
-    const params = new URLSearchParams(window.location.search);
-    if (window.location.hash.includes('?')) {
-      const hashQuery = window.location.hash.substring(window.location.hash.indexOf('?') + 1);
-      const hp = new URLSearchParams(hashQuery);
-      hp.forEach((val, key) => {
-        if (!params.has(key)) params.set(key, val);
-      });
-    }
-    const ref = (params.get('pass') || params.get('ref') || '').trim().toUpperCase();
-    const phone = (params.get('phone') || params.get('p') || '').trim();
-    return { ref, phone };
-  }
-
-  // Auto-detect pass in URL (e.g. from scanned QR code or email link)
-  const urlPass = getUrlPassParams();
-  if (urlPass.ref && /^ASC26-[0-9A-Z]{7}$/.test(urlPass.ref)) {
-    switchView('register');
-    document.getElementById('chkRef').value = urlPass.ref;
-    if (urlPass.phone) document.getElementById('chkPhone').value = urlPass.phone;
-    checkStatus(urlPass.ref, urlPass.phone, false, true);
+  const urlPassRef = (urlParams.get('pass') || urlParams.get('ref') || '').trim().toUpperCase();
+  const urlPassPhone = (urlParams.get('phone') || urlParams.get('p') || '').trim();
+  if (urlPassRef && /^ASC26-[0-9A-Z]{7}$/.test(urlPassRef)) {
+    document.getElementById('chkRef').value = urlPassRef;
+    if (urlPassPhone) document.getElementById('chkPhone').value = urlPassPhone;
+    checkStatus(urlPassRef, urlPassPhone, false, true);
   } else {
-    // After a page refresh, restore this delegate's status automatically from localStorage without stealing scroll
     const saved = recallRegistration();
     if (saved && saved.ref) {
       document.getElementById('chkRef').value = saved.ref;
@@ -1720,276 +1488,20 @@
     }
   }
 
-  const printPassBtn = document.getElementById('printPassBtn');
-  if (printPassBtn) {
-    printPassBtn.addEventListener('click', () => {
-      window.print();
-    });
-  }
-
   const copyUpiIdBtn = document.getElementById('copyUpiIdBtn');
-  if (copyUpiIdBtn) {
-    copyUpiIdBtn.addEventListener('click', () => {
-      copyTextSafe(SITE_CONFIG.upiId);
-    });
-  }
+  if (copyUpiIdBtn) copyUpiIdBtn.addEventListener('click', () => copyTextSafe(SITE_CONFIG.upiId));
 
   const copyRefBtn = document.getElementById('copyRefBtn');
-  if (copyRefBtn) {
-    copyRefBtn.addEventListener('click', () => {
-      const refId = document.getElementById('passRefId').textContent.trim();
-      if (refId) copyTextSafe(refId);
-    });
-  }
+  if (copyRefBtn) copyRefBtn.addEventListener('click', () => copyTextSafe(document.getElementById('passRefId').textContent.trim()));
 
   const stCopyRefBtn = document.getElementById('stCopyRefBtn');
-  if (stCopyRefBtn) {
-    stCopyRefBtn.addEventListener('click', () => {
-      const refId = document.getElementById('stRef').textContent.trim();
-      if (refId) copyTextSafe(refId);
-    });
-  }
+  if (stCopyRefBtn) stCopyRefBtn.addEventListener('click', () => copyTextSafe(document.getElementById('stRef').textContent.trim()));
 
   const editRegBtn = document.getElementById('editRegistrationBtn');
   if (editRegBtn) {
     editRegBtn.addEventListener('click', () => {
       document.getElementById('registrationPassSection').classList.add('is-hidden');
-      document.getElementById('delegateRegForm').scrollIntoView({ behavior: 'smooth' });
+      delegateRegForm.scrollIntoView({ behavior: 'smooth' });
     });
   }
-
-  const teamSearchInput = document.getElementById('teamSearchInput');
-  const teamSections = {
-    'Core Committee': document.getElementById('coreCommitteeGrid'),
-    'Event Heads': document.getElementById('eventHeadsGrid'),
-    'Committee Heads': document.getElementById('committeeHeadsGrid')
-  };
-
-  function renderTeamGrid() {
-    const query = teamSearchInput.value.trim().toLowerCase();
-    Object.entries(teamSections).forEach(([category, grid]) => {
-      const section = grid.closest('[data-team-section]');
-      const filtered = TEAM_DATA.filter((member) => {
-        if (member.category !== category) return false;
-        return (
-          !query ||
-          (member.name && member.name.toLowerCase().includes(query)) ||
-          member.role.toLowerCase().includes(query)
-        );
-      });
-
-      section.classList.toggle('is-hidden', filtered.length === 0);
-      grid.innerHTML = filtered
-        .map((member) => {
-          const avatarHtml = member.photo
-            ? `<div class="avatar-photo">
-                 <img src="${member.photo}" alt="${member.name}" class="avatar-img" loading="lazy" />
-               </div>`
-            : `<div class="avatar-monogram">${getInitials(member.name)}</div>`;
-
-          if (category === 'Event Heads') {
-            return `
-              <div class="surface-card surface-card-hover p-5 flex items-start gap-3.5">
-                ${avatarHtml}
-                <div class="min-w-0">
-                  <h3 class="font-bold text-base leading-snug">${member.name}</h3>
-                  <div class="text-xs font-semibold mt-0.5" style="color: var(--gold-primary);">${member.role}</div>
-                </div>
-              </div>
-            `;
-          }
-
-          return `
-            <div class="surface-card surface-card-hover p-5 flex flex-col justify-between">
-              <div class="flex items-start gap-3.5">
-                ${avatarHtml}
-                <div class="min-w-0">
-                  <h3 class="font-bold text-base leading-snug">${member.name}</h3>
-                  <div class="text-xs font-semibold mt-0.5" style="color: var(--gold-primary);">${member.role}</div>
-                  ${member.phoneDisplay ? `<div class="text-xs mt-1" style="color: var(--text-muted);">${member.phoneDisplay}</div>` : ''}
-                </div>
-              </div>
-
-              ${member.phoneRaw ? `
-                <div class="mt-4 pt-3 border-t grid grid-cols-2 gap-2" style="border-color: var(--border-subtle);">
-                  <a href="tel:+${member.phoneRaw}" class="btn-action-chip py-2 text-center">Call</a>
-                  <a href="https://wa.me/${member.phoneRaw}?text=${encodeURIComponent("Hello " + member.name + ", reaching out regarding ASCEND '26.")}"
-                     target="_blank" rel="noopener noreferrer" class="btn-action-chip py-2 text-center" style="color: var(--gold-primary);">
-                    WhatsApp ↗
-                  </a>
-                </div>
-              ` : ''}
-            </div>
-          `;
-        })
-        .join('');
-    });
-  }
-
-  renderTeamGrid();
-
-  teamSearchInput.addEventListener('input', renderTeamGrid);
-
-  document.addEventListener('click', (e) => {
-    const spTrigger = e.target.closest('.open-sponsor-modal');
-    if (spTrigger) {
-      const tier = spTrigger.getAttribute('data-sponsor-tier') || 'Corporate Partnership';
-      document.getElementById('spTierInput').value = tier;
-      document.getElementById('sponsorInquiryModal').classList.add('is-open');
-    }
-
-    const openModalTrigger = e.target.closest('[data-open-modal]');
-    if (openModalTrigger) {
-      const modalId = openModalTrigger.getAttribute('data-open-modal');
-      const targetModal = document.getElementById(modalId);
-      if (targetModal) {
-        document.querySelectorAll('.modal-backdrop.is-open').forEach((m) => m.classList.remove('is-open'));
-        targetModal.classList.add('is-open');
-      }
-    }
-
-    const closeTrigger = e.target.closest('[data-close-modal]');
-    if (closeTrigger) {
-      const modalId = closeTrigger.getAttribute('data-close-modal');
-      document.getElementById(modalId).classList.remove('is-open');
-    }
-
-    if (e.target.classList.contains('modal-backdrop')) {
-      e.target.classList.remove('is-open');
-    }
-
-    const copyBtn = e.target.closest('.copy-trigger');
-    if (copyBtn) {
-      copyTextSafe(copyBtn.getAttribute('data-copy'));
-    }
-  });
-
-  function getSponsorPayload() {
-    const tier = document.getElementById('spTierInput').value;
-    const brand = document.getElementById('spBrand').value.trim();
-    const person = document.getElementById('spContactPerson').value.trim();
-    const phone = document.getElementById('spPhone').value.trim();
-    const email = document.getElementById('spEmail').value.trim();
-    const notes = document.getElementById('spNotes').value.trim();
-    if (!brand || !person || !phone || !email) {
-      showToast('Please fill in company name, contact person, phone, and email.');
-      return null;
-    }
-    return { tier, brand, person, phone, email, notes };
-  }
-
-  document.getElementById('spSendWhatsappBtn').addEventListener('click', () => {
-    const data = getSponsorPayload();
-    if (!data) return;
-    const text = [
-      '*ASCEND \'26 — SPONSORSHIP PROPOSAL INQUIRY*',
-      'Package: *' + data.tier + '*',
-      'Company/Brand: ' + data.brand,
-      'Contact Person: ' + data.person,
-      'Phone: ' + data.phone,
-      'Email: ' + data.email,
-      data.notes ? 'Notes: ' + data.notes : ''
-    ]
-      .filter(Boolean)
-      .join('\n');
-    window.open('https://wa.me/919744011164?text=' + encodeURIComponent(text), '_blank', 'noopener');
-    document.getElementById('sponsorInquiryModal').classList.remove('is-open');
-    showToast('Connecting with Sponsorship Lead Muhammed Shabeeb K T!');
-  });
-
-  document.getElementById('sponsorExpressForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const data = getSponsorPayload();
-    if (!data) return;
-    const subject = 'ASCEND 26 Sponsorship Inquiry — ' + data.brand + ' (' + data.tier + ')';
-    const body = [
-      'Dear ASCEND 26 Sponsorship Team,',
-      '',
-      'We are interested in partnering with ASCEND 26 (' + SITE_CONFIG.eventDatesLabel + (SITE_CONFIG.datesTentative ? ', tentative' : '') + ') at DCMS, University of Calicut.',
-      '',
-      'Selected Tier: ' + data.tier,
-      'Brand / Organization: ' + data.brand,
-      'Contact Person: ' + data.person,
-      'Phone / WhatsApp: ' + data.phone,
-      'Email: ' + data.email,
-      data.notes ? 'Additional Notes: ' + data.notes : '',
-      '',
-      'Please share the next steps and MoU details.'
-    ]
-      .filter((v) => v !== undefined)
-      .join('\n');
-
-    window.location.href =
-      'mailto:dcms.ascend26@gmail.com,muhammedshabeebkt2016@gmail.com?subject=' +
-      encodeURIComponent(subject) +
-      '&body=' +
-      encodeURIComponent(body);
-    document.getElementById('sponsorInquiryModal').classList.remove('is-open');
-    showToast('Opening email client addressed to ASCEND Sponsorship Desk!');
-  });
-
-  document.getElementById('contactDirectForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = document.getElementById('msgName').value.trim();
-    const contact = document.getElementById('msgEmail').value.trim();
-    const topic = document.getElementById('msgTopic').value;
-    const body = document.getElementById('msgBody').value.trim();
-
-    if (!name || !contact || !body) {
-      showToast('Please fill in all required fields before sending.');
-      return;
-    }
-
-    const mailSubject = 'ASCEND 26 Inquiry [' + topic + '] — ' + name;
-    const mailBody = 'From: ' + name + '\nContact: ' + contact + '\nTopic: ' + topic + '\n\nMessage:\n' + body;
-
-    showToast('Opening your email app — press Send there to deliver your message.');
-    setTimeout(() => {
-      window.location.href =
-        'mailto:dcms.ascend26@gmail.com?subject=' +
-        encodeURIComponent(mailSubject) +
-        '&body=' +
-        encodeURIComponent(mailBody);
-    }, 500);
-  });
-
-  // ---- Modal accessibility: Escape to close, focus moves in, focus returns, Tab stays inside
-  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
-  const modalReturnFocus = new WeakMap();
-
-  document.querySelectorAll('.modal-backdrop').forEach((modal) => {
-    new MutationObserver(() => {
-      if (modal.classList.contains('is-open')) {
-        modalReturnFocus.set(modal, document.activeElement);
-        const first = modal.querySelector(FOCUSABLE);
-        if (first) setTimeout(() => first.focus(), 30);
-      } else {
-        const back = modalReturnFocus.get(modal);
-        if (back && document.contains(back)) back.focus();
-        modalReturnFocus.delete(modal);
-      }
-    }).observe(modal, { attributes: true, attributeFilter: ['class'] });
-  });
-
-  document.addEventListener('keydown', (e) => {
-    const open = document.querySelector('.modal-backdrop.is-open');
-    if (!open) return;
-    if (e.key === 'Escape') {
-      open.classList.remove('is-open');
-      return;
-    }
-    if (e.key === 'Tab') {
-      const items = Array.from(open.querySelectorAll(FOCUSABLE)).filter((el) => el.offsetParent !== null);
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  });
 })();
