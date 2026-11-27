@@ -47,7 +47,83 @@ var EVENT_TITLES = [
   'Best Manager', 'Best Management Team', 'Finance Game', 'Marketing Game', 'HR Game',
   'Business Quiz', 'IPL Auction', 'Treasure Hunt', 'Reel Making', 'E Football/PES'
 ];
+var EVENT_FEES = {
+  'Best Manager':         { fee: 500, maxTeam: 1, spot: false },
+  'Best Management Team': { fee: 250, maxTeam: 4, spot: false },
+  'Finance Game':         { fee: 250, maxTeam: 4, spot: false },
+  'Marketing Game':       { fee: 250, maxTeam: 4, spot: false },
+  'HR Game':              { fee: 250, maxTeam: 4, spot: false },
+  'Business Quiz':        { fee: 250, maxTeam: 2, spot: false },
+  'IPL Auction':          { fee: 250, maxTeam: 4, spot: false },
+  'Treasure Hunt':        { fee: 250, maxTeam: 4, spot: false },
+  'Reel Making':          { fee: 150, maxTeam: 1, spot: true },
+  'E Football/PES':       { fee: 150, maxTeam: 1, spot: true }
+};
+var EVENT_CAPACITY = {
+  'IPL Auction': 30
+};
 // -------------------------------------------
+
+function getPassSecret_() {
+  var props = PropertiesService.getScriptProperties();
+  var secret = props.getProperty('PASS_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    props.setProperty('PASS_SECRET', secret);
+  }
+  return secret;
+}
+
+function signRefId_(refId) {
+  var cleanRef = String(refId || '').trim().toUpperCase();
+  var bytes = Utilities.computeHmacSha256Signature(cleanRef, getPassSecret_());
+  var hex = '';
+  for (var i = 0; i < bytes.length; i++) {
+    var b = (bytes[i] + 256) % 256;
+    hex += (b < 16 ? '0' : '') + b.toString(16);
+  }
+  return hex.slice(0, 16);
+}
+
+function constantTimeEquals_(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function buildPassUrl_(refId) {
+  var cleanRef = String(refId || '').trim().toUpperCase();
+  return 'https://ascend26.vercel.app/register?pass=' + encodeURIComponent(cleanRef) + '&k=' + encodeURIComponent(signRefId_(cleanRef));
+}
+
+function countNonRejectedForEvent_(sh, eventTitle, excludeRowIdx) {
+  var last = sh.getLastRow();
+  if (last < 2) return 0;
+  var rows = sh.getRange(2, 1, last - 1, HEADERS.length).getValues();
+  var count = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var rNum = i + 2;
+    if (excludeRowIdx && rNum === excludeRowIdx) continue;
+    var ev = String(rows[i][8] || '').trim();
+    var ver = String(rows[i][COL.VERIFIED - 1] || '').trim().toUpperCase();
+    if (ev === eventTitle && ver !== 'NO') count++;
+  }
+  return count;
+}
+
+function computeExpectedFee_(eventTitle, accommodation, dietary) {
+  var cfg = EVENT_FEES[String(eventTitle || '').trim()];
+  if (!cfg) return null;
+  var baseFee = cfg.fee * cfg.maxTeam;
+  var isPaidAccom = /yes|paid/i.test(String(accommodation || ''));
+  var accomFee = isPaidAccom ? 100 * cfg.maxTeam : 0;
+  var hasSpotFood = cfg.spot && /paid lunch/i.test(String(dietary || ''));
+  var foodFee = hasSpotFood ? 100 : 0;
+  return baseFee + accomFee + foodFee;
+}
 
 var HEADERS = [
   'Timestamp', 'Reference ID', 'Full Name', 'Email', 'Phone', 'College', 'Program', 'Year',
@@ -97,6 +173,19 @@ function doPost(e) {
     // New registrations are refused after the deadline; people already registered can still update/pay.
     if (rowIdx === -1 && registrationClosed_()) return out_({ result: 'closed' });
 
+    var eventTitle = String(d.events || '').trim();
+    var cap = EVENT_CAPACITY[eventTitle];
+    if (rowIdx === -1 && cap) {
+      var activeCount = countNonRejectedForEvent_(sh, eventTitle, -1);
+      if (activeCount >= cap) {
+        return out_({
+          result: 'full',
+          event: eventTitle,
+          message: eventTitle + ' entries are full (' + cap + ' teams max).'
+        });
+      }
+    }
+
     var utr = String(d.utr || '').replace(/\D/g, '').slice(0, 12);
     var status = clean_(d.paymentStatus, 80);
     if (utr) {
@@ -105,12 +194,19 @@ function doPost(e) {
       }
     }
 
+    var submittedFee = Number(d.totalFee) || 0;
+    var expectedFee = computeExpectedFee_(eventTitle, d.accommodation, d.dietary);
+    var notesText = String(d.notes || '');
+    if (expectedFee !== null && submittedFee !== expectedFee) {
+      notesText = 'FEE MISMATCH (submitted ₹' + submittedFee + ', expected ₹' + expectedFee + ')' + (notesText ? ' | ' + notesText : '');
+    }
+
     var now = new Date();
     var values = [
       now, d.refId, clean_(d.name, 120), clean_(d.email, 160), String(d.phone || '').replace(/\D/g, '').slice(0, 12),
       clean_(d.college, 200), clean_(d.program, 60), clean_(d.year, 40), clean_(d.events, 300),
-      clean_(d.teamMembers, 1500), clean_(d.accommodation, 80), clean_(d.dietary, 150), clean_(d.notes, 500),
-      Number(d.totalFee) || 0, clean_(d.feeBreakdown, 500), status, utr
+      clean_(d.teamMembers, 1500), clean_(d.accommodation, 80), clean_(d.dietary, 150), clean_(notesText, 500),
+      submittedFee, clean_(d.feeBreakdown, 500), status, utr
     ];
 
     if (rowIdx === -1) {
@@ -161,13 +257,33 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.action === 'status') {
     var cleanPhone = p.phone ? String(p.phone).replace(/\D/g, '').slice(-10) : '';
-    return out_(status_(String(p.ref || '').toUpperCase().trim(), cleanPhone));
+    var cleanKey = p.k ? String(p.k).trim().toLowerCase() : '';
+    return out_(status_(String(p.ref || '').toUpperCase().trim(), cleanPhone, cleanKey));
+  }
+  if (p.action === 'capacity') {
+    var sh = getSheet_();
+    var iplCount = countNonRejectedForEvent_(sh, 'IPL Auction', -1);
+    var iplCap = EVENT_CAPACITY['IPL Auction'] || 30;
+    return out_({
+      capacity: {
+        'ipl-auction': {
+          title: 'IPL Auction',
+          maxTeams: iplCap,
+          count: iplCount,
+          full: iplCount >= iplCap
+        }
+      }
+    });
   }
   return out_({ result: 'ASCEND 26 endpoint is running' });
 }
 
-function status_(ref, phone) {
-  if (!/^ASC26-[0-9A-Z]{7}$/.test(ref) || !/^[6-9]\d{9}$/.test(phone)) return { found: false };
+function status_(ref, phone, key) {
+  if (!/^ASC26-[0-9A-Z]{7}$/.test(ref)) return { found: false };
+  var keyValid = !!(key && constantTimeEquals_(key, signRefId_(ref)));
+  var phoneProvided = /^[6-9]\d{9}$/.test(phone || '');
+  if (!keyValid && !phoneProvided) return { found: false };
+
   var sh = getSheet_();
   var last = sh.getLastRow();
   if (last < 2) return { found: false };
@@ -176,8 +292,8 @@ function status_(ref, phone) {
     var r = rows[i];
     var refMatches = String(r[1] || '').trim().toUpperCase() === ref;
     var rowPhone = String(r[4] || '').replace(/\D/g, '').slice(-10);
-    var phoneMatches = rowPhone === phone;
-    if (refMatches && phoneMatches) {
+    var phoneMatches = phoneProvided && rowPhone === phone;
+    if (refMatches && (keyValid || phoneMatches)) {
       var v = String(r[COL.VERIFIED - 1]).trim().toUpperCase();
       var paid = String(r[COL.STATUS - 1]).indexOf('Paid') === 0 || String(r[COL.STATUS - 1]).indexOf('DUPLICATE') === 0;
       return {
@@ -186,7 +302,7 @@ function status_(ref, phone) {
         refId: r[1], name: r[2], email: r[COL.EMAIL_ADDR - 1], college: r[5], program: r[6], year: r[7], events: r[8], team: r[9],
         accommodation: r[10], dietary: r[11], total: r[13], breakdown: r[14],
         utr: r[COL.UTR - 1],
-        phone: rowPhone
+        passKey: signRefId_(r[1])
       };
     }
   }
@@ -238,11 +354,10 @@ function sendDeskEmail_(sh, r) {
 
   var to = String(row[COL.EMAIL_ADDR - 1]).trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { cell.setValue('NO VALID EMAIL — contact manually'); return; }
-  if (MailApp.getRemainingDailyQuota() < 1) { cell.setValue('EMAIL QUOTA FULL — send manually'); return; }
+  if (MailApp.getRemainingDailyQuota() < 2) { cell.setValue('Quota low – send manually'); return; }
 
   var ref = String(row[1] || '').trim();
   var name = String(row[2] || '').trim();
-  var phone = String(row[COL.PHONE - 1] || '').trim();
   var college = String(row[5] || '').trim();
   var program = String(row[6] || '').trim();
   var year = String(row[7] || '').trim();
@@ -252,15 +367,12 @@ function sendDeskEmail_(sh, r) {
   var dietary = String(row[11] || '').trim();
   var fee = String(row[13] || '0').trim();
   var utr = String(row[COL.UTR - 1] || '').trim();
-  var cleanPhone = phone ? phone.replace(/\D/g, '').slice(-10) : '';
-  var passLiveUrl = 'https://ascend26.vercel.app/?pass=' + encodeURIComponent(ref) + (cleanPhone ? '&phone=' + encodeURIComponent(cleanPhone) : '') + '#register';
+  var passLiveUrl = buildPassUrl_(ref);
 
   var passData = {
     ref: ref,
     name: name,
     email: to,
-    phone: phone,
-    cleanPhone: cleanPhone,
     college: college,
     program: program,
     year: year,
@@ -301,25 +413,55 @@ function sendDeskEmail_(sh, r) {
   }
 
   try {
-    var mailOptions = {
+    MailApp.sendEmail({
       to: to,
       subject: subject,
       htmlBody: htmlBody,
       name: "ASCEND '26 Desk",
       replyTo: FEST_EMAIL,
       attachments: attachments
-    };
-    if (teamEmails.length > 0) {
-      mailOptions.cc = teamEmails.join(',');
+    });
+
+    var tmSent = 0;
+    var quotaLow = false;
+    if (verdict === 'YES' && teamEmails.length > 0) {
+      var tmSubject = "ASCEND '26 — You Are Registered (" + ref + ")";
+      var tmHtml = buildTeammateNoticeHtml_(passData);
+      for (var t = 0; t < teamEmails.length; t++) {
+        if (MailApp.getRemainingDailyQuota() < 1) {
+          quotaLow = true;
+          break;
+        }
+        MailApp.sendEmail({
+          to: teamEmails[t],
+          subject: tmSubject,
+          htmlBody: tmHtml,
+          name: "ASCEND '26 Desk",
+          replyTo: FEST_EMAIL
+        });
+        tmSent++;
+      }
     }
-    MailApp.sendEmail(mailOptions);
+
     var stamp = 'Sent ' + verdict + (attachments.length ? ' (+PDF)' : '') +
-                (teamEmails.length ? ' (+' + teamEmails.length + ' tm)' : '') + ' · ' +
+                (tmSent ? ' (+' + tmSent + ' tm)' : '') +
+                (quotaLow ? ' · Quota low – send manually' : '') + ' · ' +
                 Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM HH:mm');
     cell.setValue(stamp);
   } catch (err) {
     cell.setValue('FAILED: ' + String(err).slice(0, 80));
   }
+}
+
+function buildTeammateNoticeHtml_(d) {
+  return (
+    '<div style="font-family:Arial,sans-serif;color:#141311;max-width:560px;margin:0 auto;padding:20px;">' +
+      '<h2 style="margin:0 0 10px 0;">You are registered for ASCEND \'26</h2>' +
+      '<p style="font-size:14px;line-height:1.6;">Your team registration from <strong>' + esc_(d.college) + '</strong> for <strong>' + esc_(d.events) + '</strong> is confirmed.</p>' +
+      '<p style="font-size:14px;line-height:1.6;"><strong>Reference ID:</strong> ' + esc_(d.ref) + '<br><strong>Lead Delegate:</strong> ' + esc_(d.name) + '</p>' +
+      '<p style="font-size:13px;color:#524E46;">Your lead delegate holds the official pass and QR code for verification at the desk. Bring a valid college ID card.</p>' +
+    '</div>'
+  );
 }
 
 /** Official ASCEND '26 executive signature block */
@@ -536,7 +678,7 @@ function buildPaymentRejectedEmailHtml_(d) {
                     '<strong>How to resolve this:</strong>' +
                     '<ul style="margin:6px 0 0 0; padding-left:18px;">' +
                       '<li><strong>If you have already paid:</strong> Click the button below to WhatsApp your payment screenshot and 12-digit UPI transaction number (UTR) to our desk. We will immediately check bank records and confirm your pass.</li>' +
-                      '<li style="margin-top:4px;"><strong>If you have not paid yet:</strong> Visit our registration portal, complete the UPI payment using the QR code or UPI ID (<code>muhammedshabeebkt2016@oksbi</code>), and submit your UTR.</li>' +
+                      '<li style="margin-top:4px;"><strong>If you have not paid yet:</strong> Visit our registration portal, complete the UPI payment using the official QR code or UPI ID shown on the payment step, and submit your UTR.</li>' +
                     '</ul>' +
                   '</div>' +
 
@@ -573,8 +715,7 @@ function buildPassPdfBlob_(d) {
 
 /** Official Printable A4 Delegate Pass HTML (for PDF engine) */
 function buildPassPdfHtml_(d) {
-  var cleanPhone = String(d.cleanPhone || d.phone || '').replace(/\D/g, '').slice(-10);
-  var passLiveUrl = 'https://ascend26.vercel.app/?pass=' + encodeURIComponent(d.ref) + (cleanPhone ? '&phone=' + encodeURIComponent(cleanPhone) : '') + '#register';
+  var passLiveUrl = buildPassUrl_(d.ref);
   var qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=0&data=' + encodeURIComponent(passLiveUrl);
 
   return (

@@ -110,6 +110,12 @@
     document.querySelectorAll('[data-config-name]').forEach((el) => {
       el.textContent = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.name) || 'TODO: official contact name';
     });
+    document.querySelectorAll('[data-config-sponsor-mailto]').forEach((el) => {
+      const em = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.email) || '';
+      if (em && em.includes('@') && !em.startsWith('TODO')) {
+        el.setAttribute('href', 'mailto:' + em + '?subject=' + encodeURIComponent("ASCEND '26 Sponsorship Inquiry"));
+      }
+    });
   }
 
   // ---- Inline-SVG Line Icon Set (1.5px stroke, zero emojis) ----
@@ -378,6 +384,7 @@
   const regErrorBanner = document.getElementById('regErrorBanner');
 
   let selectedEventId = null;
+  const eventCapacity = {};
   const teammateCache = {};
 
   const PAYLOAD_KEY = 'ascend26.lastPayload';
@@ -388,8 +395,8 @@
   function recallLastPayload() {
     try { return JSON.parse(localStorage.getItem(PAYLOAD_KEY) || 'null'); } catch (err) { return null; }
   }
-  function rememberRegistration(ref, phone) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ref: ref, phone: phone })); } catch (err) {}
+  function rememberRegistration(ref, phone, key) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ref: ref, phone: phone || '', k: key || '' })); } catch (err) {}
   }
   function recallRegistration() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (err) { return null; }
@@ -735,10 +742,13 @@
   function renderRegisterEventCards() {
     saveCurrentTeammateInputs();
     const buildCard = (ev) => {
-      const isSelected = selectedEventId === ev.id;
+      const capInfo = eventCapacity[ev.id];
+      const isFull = !!(capInfo && capInfo.full);
+      if (isFull && selectedEventId === ev.id) selectedEventId = null;
+      const isSelected = !isFull && selectedEventId === ev.id;
       const isTeam = ev.maxTeam > 1;
       return `
-        <div data-select-reg-event="${ev.id}" class="event-check-card ${isSelected ? 'is-selected' : ''}" role="radio" aria-checked="${isSelected}" tabindex="0">
+        <div data-select-reg-event="${ev.id}" ${isFull ? 'data-event-full="true" aria-disabled="true"' : ''} class="event-check-card ${isSelected ? 'is-selected' : ''} ${isFull ? 'opacity-60 cursor-not-allowed' : ''}" role="radio" aria-checked="${isSelected}" tabindex="${isFull ? '-1' : '0'}">
           <div class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
                style="border: 2px solid ${isSelected ? 'var(--gold-primary)' : 'var(--border-strong)'}; background: ${isSelected ? 'var(--gold-primary)' : 'transparent'};">
             ${isSelected ? '<div class="w-2 h-2 rounded-full" style="background: #FFFFFF;"></div>' : ''}
@@ -746,13 +756,12 @@
           <div class="flex-grow min-w-0 flex items-center justify-between gap-2.5">
             <div class="min-w-0 pr-1">
               <div class="font-bold text-sm leading-snug">${ev.title}</div>
-              <div class="text-xs mt-0.5" style="color: var(--text-muted);">${ev.format}</div>
+              <div class="text-xs mt-0.5" style="color: var(--text-muted);">${ev.format}${isFull ? ' · <strong style="color:var(--status-error);">Entries full</strong>' : ''}</div>
             </div>
             <div class="text-right flex-shrink-0">
-              <div class="text-xs sm:text-sm font-bold whitespace-nowrap" style="color: var(--gold-primary);">
-                ₹${ev.fee}${isTeam ? '<span class="text-xs font-normal" style="color: var(--text-muted);"> / person</span>' : ''}
-              </div>
-              ${isTeam ? `<div class="text-xs whitespace-nowrap mt-0.5" style="color: var(--text-muted);">(₹${ev.fee * ev.maxTeam} / team)</div>` : ''}
+              ${isFull
+                ? '<span class="text-xs font-bold uppercase px-2 py-0.5 rounded" style="background:rgba(185,28,28,0.1);color:var(--status-error);">Entries full</span>'
+                : `<div class="text-xs sm:text-sm font-bold whitespace-nowrap" style="color: var(--gold-primary);">₹${ev.fee}${isTeam ? '<span class="text-xs font-normal" style="color: var(--text-muted);"> / person</span>' : ''}</div>${isTeam ? `<div class="text-xs whitespace-nowrap mt-0.5" style="color: var(--text-muted);">(₹${ev.fee * ev.maxTeam} / team)</div>` : ''}`}
             </div>
           </div>
         </div>
@@ -888,9 +897,21 @@
 
   renderRegisterEventCards();
 
+  // Fetch live event capacity (e.g. IPL Auction 30-team cap)
+  fetch(SITE_CONFIG.sheetEndpoint + '?action=capacity')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data && data.capacity) {
+        Object.assign(eventCapacity, data.capacity);
+        renderRegisterEventCards();
+      }
+    })
+    .catch(() => {});
+
   document.addEventListener('click', (e) => {
     const selectCard = e.target.closest('[data-select-reg-event]');
     if (selectCard) {
+      if (selectCard.getAttribute('data-event-full') === 'true') return;
       selectedEventId = selectCard.getAttribute('data-select-reg-event');
       renderRegisterEventCards();
     }
@@ -899,7 +920,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' && e.key !== 'Enter') return;
     const card = e.target.closest && e.target.closest('[data-select-reg-event]');
-    if (!card || e.target !== card) return;
+    if (!card || e.target !== card || card.getAttribute('data-event-full') === 'true') return;
     e.preventDefault();
     const id = card.getAttribute('data-select-reg-event');
     selectedEventId = id;
@@ -1647,7 +1668,7 @@
     if (qrWrap && qrContainer) {
       if (d.state === 'confirmed' && typeof qrcode !== 'undefined') {
         try {
-          const passLiveUrl = 'https://ascend26.vercel.app/register?pass=' + encodeURIComponent(d.refId) + (d.phone ? '&phone=' + encodeURIComponent(d.phone) : '');
+          const passLiveUrl = 'https://ascend26.vercel.app/register?pass=' + encodeURIComponent(d.refId) + (d.passKey ? '&k=' + encodeURIComponent(d.passKey) : '');
           const qr = qrcode(0, 'M');
           qr.addData(passLiveUrl);
           qr.make();
@@ -1676,11 +1697,12 @@
     }
   }
 
-  async function checkStatus(ref, phoneRaw, silent, shouldScroll = true) {
+  async function checkStatus(ref, phoneRaw, silent, shouldScroll = true, key = '') {
     const phone = normalizePhone(phoneRaw);
+    const cleanKey = String(key || '').trim().toLowerCase();
     ref = String(ref).trim().toUpperCase().replace(/[\u2010-\u2015\u2212]/g, '-');
     document.getElementById('statusResult').classList.add('is-hidden');
-    if (!/^ASC26-[0-9A-Z]{7}$/.test(ref) || !phone) {
+    if (!/^ASC26-[0-9A-Z]{7}$/.test(ref) || (!phone && !cleanKey)) {
       if (!silent) chkNotice('Enter your Reference ID (ASC26-XXXXXXX) and your 10-digit mobile number.', 'bad');
       return;
     }
@@ -1688,7 +1710,9 @@
     if (btn) btn.disabled = true;
     if (!silent) chkNotice('Checking…');
     try {
-      const q = '?action=status&ref=' + encodeURIComponent(ref) + '&phone=' + encodeURIComponent(phone);
+      let q = '?action=status&ref=' + encodeURIComponent(ref);
+      if (cleanKey) q += '&k=' + encodeURIComponent(cleanKey);
+      if (phone) q += '&phone=' + encodeURIComponent(phone);
       const res = await fetch(SITE_CONFIG.sheetEndpoint + q);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const d = await res.json();
@@ -1698,11 +1722,11 @@
         }
         chkNotice('');
         renderStatus(d, shouldScroll);
-        rememberRegistration(ref, phone);
+        rememberRegistration(ref, phone, d.passKey || cleanKey);
       } else if (lastPayload && lastPayload.refId === ref) {
         chkNotice('');
         renderStatus(fallbackStatusFromPayload(lastPayload), shouldScroll);
-        rememberRegistration(ref, phone);
+        rememberRegistration(ref, phone, cleanKey);
       } else if (!silent) {
         chkNotice('No registration found for that Reference ID and mobile number.', 'bad');
       }
@@ -1710,7 +1734,7 @@
       if (lastPayload && lastPayload.refId === ref) {
         chkNotice('');
         renderStatus(fallbackStatusFromPayload(lastPayload), shouldScroll);
-        rememberRegistration(ref, phone);
+        rememberRegistration(ref, phone, cleanKey);
       } else if (!silent) {
         chkNotice('Unable to reach the server right now. Please try again in a moment.', 'bad');
       }
@@ -1730,7 +1754,8 @@
     });
   });
   document.getElementById('stRefreshBtn').addEventListener('click', () => {
-    checkStatus(document.getElementById('chkRef').value, document.getElementById('chkPhone').value, false, true);
+    const saved = recallRegistration();
+    checkStatus(document.getElementById('chkRef').value, document.getElementById('chkPhone').value, false, true, (saved && saved.k) || '');
   });
   document.getElementById('stPrintBtn').addEventListener('click', () => {
     document.body.classList.add('print-status');
@@ -1740,16 +1765,17 @@
 
   const urlPassRef = (urlParams.get('pass') || urlParams.get('ref') || '').trim().toUpperCase();
   const urlPassPhone = (urlParams.get('phone') || urlParams.get('p') || '').trim();
+  const urlPassKey = (urlParams.get('k') || '').trim().toLowerCase();
   if (urlPassRef && /^ASC26-[0-9A-Z]{7}$/.test(urlPassRef)) {
     document.getElementById('chkRef').value = urlPassRef;
     if (urlPassPhone) document.getElementById('chkPhone').value = urlPassPhone;
-    checkStatus(urlPassRef, urlPassPhone, false, true);
+    checkStatus(urlPassRef, urlPassPhone, false, true, urlPassKey);
   } else {
     const saved = recallRegistration();
     if (saved && saved.ref) {
       document.getElementById('chkRef').value = saved.ref;
       document.getElementById('chkPhone').value = saved.phone || '';
-      checkStatus(saved.ref, saved.phone || '', true, false);
+      checkStatus(saved.ref, saved.phone || '', true, false, saved.k || '');
     }
   }
 

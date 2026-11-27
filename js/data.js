@@ -203,6 +203,7 @@ const EVENTS_DATA = [
     fee: 250,
     minTeam: 4,
     maxTeam: 4,
+    maxTeams: 30,
     desc: 'Draft a balanced cricket squad using a virtual purse and tactical bidding.',
     rulesSummary: [
       'One-day event on Day 1; capped strictly at the first 30 registered teams.',
@@ -332,7 +333,7 @@ const GENERAL_GUIDELINES = [
 const FACULTY_DATA = [
   { name: 'Dr. Sreesha C H', badge: 'Head of the Department', role: 'Head of the Department & Associate Professor, DCMS', photo: 'assets/faculty/dr-sreesha-ch.webp', highlight: true },
   { name: 'Dr. E. K. Satheesh', badge: 'Senior Professor', role: 'Senior Professor, Department of Commerce & Management Studies, Former Registrar, UoC', photo: 'assets/faculty/prof-ek-satheesh.webp' },
-  { name: 'Mr. Hari Kumar C', badge: "Faculty Coordinator • ASCEND '26", role: 'Assistant Professor, DCMS', phoneDisplay: '+91 94968 31659', phoneRaw: '+919496831659', photo: 'assets/faculty/hari-kumar-c.webp' },
+  { name: 'Mr. Hari Kumar C', badge: "Faculty Coordinator • ASCEND '26", role: 'Assistant Professor, DCMS', photo: 'assets/faculty/hari-kumar-c.webp' },
   { name: 'Dr. Natasha P', badge: 'Faculty', role: 'Assistant Professor, DCMS', photo: 'assets/faculty/dr-natasha-p.webp' },
   { name: 'Dr. Aparna Sajeev', badge: 'Faculty', role: 'Assistant Professor, DCMS', photo: 'assets/faculty/dr-aparna-sajeev.webp' },
   { name: 'Dr. Sreedevi E S', badge: 'Guest Faculty', role: 'Guest Lecturer, DCMS', photo: 'assets/faculty/dr-sreedevi-es.webp' },
@@ -368,16 +369,16 @@ const FAQ_DATA = [
 ];
 
 const TEAM_DATA = [
-  { name: 'Mohammed Irfan C', role: 'Co-ordinator', category: 'Core Committee', phoneDisplay: '+91 91880 07846', phoneRaw: '919188007846', photo: 'assets/team/mohammed-irfan.webp' },
-  { name: 'Nandana K U', role: 'Joint Co-ordinator', category: 'Core Committee', phoneDisplay: '+91 97787 95642', phoneRaw: '919778795642', photo: 'assets/team/nandana-ku.webp' },
-  { name: 'Mukhthar T P', role: 'Convenor', category: 'Core Committee', phoneDisplay: '+91 75929 65567', phoneRaw: '917592965567', photo: 'assets/team/mukhthar-tp.webp' },
-  { name: 'Fathima Rushda A K', role: 'Joint Convenor', category: 'Core Committee', phoneDisplay: '+91 81378 24644', phoneRaw: '918137824644', photo: 'assets/team/fathima-rushda.webp' },
-  { name: 'Rohan A', role: 'Finance Lead', category: 'Core Committee', phoneDisplay: '+91 97461 80378', phoneRaw: '919746180378', photo: 'assets/team/rohan-a.webp' },
-  { name: 'Anagha M V', role: 'Event Manager', category: 'Core Committee', phoneDisplay: '+91 85907 85977', phoneRaw: '918590785977', photo: 'assets/team/anagha-mv.webp' },
-  { name: 'Ajaydas H', role: 'Promotion Lead', category: 'Core Committee', phoneDisplay: '+91 79071 55174', phoneRaw: '917907155174', photo: 'assets/team/ajay-das.webp' },
-  { name: 'Anugrah A M', role: 'Invitation Lead', category: 'Core Committee', phoneDisplay: '+91 94970 61719', phoneRaw: '919497061719', photo: 'assets/team/anugrah-m.webp' },
-  { name: 'Aswathi A K', role: 'Program Co-ordinator', category: 'Core Committee', phoneDisplay: '+91 80863 82375', phoneRaw: '918086382375', photo: 'assets/team/aswathi-ak.webp' },
-  { name: 'Muhammed Shabeeb K T', role: 'Sponsorship Lead', category: 'Core Committee', phoneDisplay: '+91 97440 11164', phoneRaw: '919744011164', photo: 'assets/team/muhammed-shabeeb.webp' },
+  { name: 'Mohammed Irfan C', role: 'Co-ordinator', category: 'Core Committee', photo: 'assets/team/mohammed-irfan.webp' },
+  { name: 'Nandana K U', role: 'Joint Co-ordinator', category: 'Core Committee', photo: 'assets/team/nandana-ku.webp' },
+  { name: 'Mukhthar T P', role: 'Convenor', category: 'Core Committee', photo: 'assets/team/mukhthar-tp.webp' },
+  { name: 'Fathima Rushda A K', role: 'Joint Convenor', category: 'Core Committee', photo: 'assets/team/fathima-rushda.webp' },
+  { name: 'Rohan A', role: 'Finance Lead', category: 'Core Committee', photo: 'assets/team/rohan-a.webp' },
+  { name: 'Anagha M V', role: 'Event Manager', category: 'Core Committee', photo: 'assets/team/anagha-mv.webp' },
+  { name: 'Ajaydas H', role: 'Promotion Lead', category: 'Core Committee', photo: 'assets/team/ajay-das.webp' },
+  { name: 'Anugrah A M', role: 'Invitation Lead', category: 'Core Committee', photo: 'assets/team/anugrah-m.webp' },
+  { name: 'Aswathi A K', role: 'Program Co-ordinator', category: 'Core Committee', photo: 'assets/team/aswathi-ak.webp' },
+  { name: 'Muhammed Shabeeb K T', role: 'Sponsorship Lead', category: 'Core Committee', photo: 'assets/team/muhammed-shabeeb.webp' },
 
   { name: 'Hiba Hashim M', role: 'Best Manager Head', category: 'Event Heads', photo: 'assets/team/hiba-hashim.webp' },
   { name: 'Afra T C', role: 'Best Management Team Head', category: 'Event Heads', photo: 'assets/team/afra-tc.webp' },
@@ -399,9 +400,9 @@ const TEAM_DATA = [
   { name: 'Nandhana N', role: 'Cultural Head', category: 'Committee Heads', photo: 'assets/team/nandhana-n.webp' },
   { name: 'Thejus Parol', role: 'Transportation Head', category: 'Committee Heads', photo: 'assets/team/thejus-parol.webp' },
   { name: 'Krishna K R', role: 'Decoration Head', category: 'Committee Heads', photo: 'assets/team/krishna-kr.webp' },
-  { name: 'Fathimathul Safa K (MBA)', role: 'Grievance Head', category: 'Committee Heads', phoneDisplay: '+91 95394 97391', phoneRaw: '919539497391', photo: 'assets/team/fathimathul-safa.webp' },
-  { name: 'Mohammed Shameem V (M.Com)', role: 'Grievance Head', category: 'Committee Heads', phoneDisplay: '+91 90747 60194', phoneRaw: '919074760194', photo: 'assets/team/mohammed-shameem.webp' },
-  { name: 'Sasma K', role: 'Hospitality Head', category: 'Committee Heads', phoneDisplay: '+91 97475 10695', phoneRaw: '919747510695', photo: 'assets/team/sasma-k.webp' }
+  { name: 'Fathimathul Safa K (MBA)', role: 'Grievance Head', category: 'Committee Heads', photo: 'assets/team/fathimathul-safa.webp' },
+  { name: 'Mohammed Shameem V (M.Com)', role: 'Grievance Head', category: 'Committee Heads', photo: 'assets/team/mohammed-shameem.webp' },
+  { name: 'Sasma K', role: 'Hospitality Head', category: 'Committee Heads', photo: 'assets/team/sasma-k.webp' }
 ];
 
 const PAST_SPONSORS = [
