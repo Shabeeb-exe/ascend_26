@@ -38,8 +38,8 @@ var DESK_CONTACT_DISPLAY = '+91 97440 11164';
 
 var OFFICIAL_EMAIL = 'dcms.ascend26@gmail.com';
 var FEST_EMAIL = OFFICIAL_EMAIL;  // Replies go here; mail is sent by the Google account that owns this script.
-var INSTAGRAM_HANDLE = 'TODO: @ascend-instagram';
-var INSTAGRAM_URL = 'https://ascend26.vercel.app/';
+var INSTAGRAM_HANDLE = '@ascend__25';
+var INSTAGRAM_URL = 'https://www.instagram.com/ascend__25/';
 var VENUE_TEXT = 'DCMS, University of Calicut, Thenhipalam, Malappuram, Kerala – 673635';
 var REGISTRATION_OPEN = true;        // false = reject NEW registrations here too (the website also has a switch)
 var REGISTRATION_CLOSES_AT = '';     // e.g. '2027-01-10T23:59:00+05:30' ('' = no deadline)

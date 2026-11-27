@@ -20,8 +20,8 @@ const SITE_CONFIG = {
 
   // ---- Verified public metadata (fill from DECISIONS; null/TODO hides unverified stats) ----
   verifiedStats: null,
-  instagramHandle: 'TODO: @ascend-instagram',
-  instagramUrl: '',
+  instagramHandle: '@ascend__25',
+  instagramUrl: 'https://www.instagram.com/ascend__25/',
   publicContact: {
     email: 'dcms.ascend26@gmail.com',
     phone: 'TODO: official contact phone',
