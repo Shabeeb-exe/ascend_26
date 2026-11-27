@@ -432,8 +432,75 @@
     if (!regErrorBanner) return;
     regErrorBanner.textContent = msg;
     regErrorBanner.classList.remove('is-hidden');
-    regErrorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
+
+  function clearFieldErrors(scopeEl = delegateRegForm) {
+    if (!scopeEl) return;
+    scopeEl.querySelectorAll('.input-error').forEach((el) => {
+      el.classList.remove('input-error');
+      el.removeAttribute('aria-invalid');
+    });
+    scopeEl.querySelectorAll('.field-error-msg').forEach((el) => el.remove());
+    if (regErrorBanner) {
+      regErrorBanner.textContent = '';
+      regErrorBanner.classList.add('is-hidden');
+    }
+  }
+
+  function setFieldError(el, msg) {
+    if (!el) return;
+    el.classList.add('input-error');
+    el.setAttribute('aria-invalid', 'true');
+    const parent = el.parentElement;
+    if (!parent) return;
+    const existing = parent.querySelector('.field-error-msg');
+    if (existing) {
+      existing.textContent = msg;
+      return;
+    }
+    const p = document.createElement('p');
+    p.className = 'field-error-msg';
+    p.setAttribute('role', 'alert');
+    p.textContent = msg;
+    el.insertAdjacentElement('afterend', p);
+  }
+
+  let currentRegStep = 1;
+  function goToRegStep(stepNum) {
+    currentRegStep = stepNum;
+    [1, 2, 3].forEach((n) => {
+      const panel = document.getElementById('regStep' + n);
+      if (panel) panel.classList.toggle('is-hidden', n !== stepNum);
+      const btn = document.querySelector('[data-reg-step-btn="' + n + '"]');
+      if (btn) {
+        btn.classList.toggle('is-active', n === stepNum);
+        btn.classList.toggle('is-complete', n < stepNum);
+        if (n === stepNum) btn.setAttribute('aria-current', 'step');
+        else btn.removeAttribute('aria-current');
+      }
+    });
+    const stepTag = document.getElementById('regSummaryStepTag');
+    if (stepTag) stepTag.textContent = 'Step ' + stepNum + ' of 3';
+    if (regErrorBanner) regErrorBanner.classList.add('is-hidden');
+  }
+
+  delegateRegForm.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t || !t.classList) return;
+    t.classList.remove('input-error');
+    t.removeAttribute('aria-invalid');
+    const errEl = t.parentElement && t.parentElement.querySelector('.field-error-msg');
+    if (errEl) errEl.remove();
+  });
+
+  delegateRegForm.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t || !t.classList) return;
+    t.classList.remove('input-error');
+    t.removeAttribute('aria-invalid');
+    const errEl = t.parentElement && t.parentElement.querySelector('.field-error-msg');
+    if (errEl) errEl.remove();
+  });
 
   function setSyncNotice(state) {
     const n = document.getElementById('syncNotice');
@@ -629,14 +696,21 @@
   function updateLiveFeeSummary() {
     const liveFeeBreakdownEl = document.getElementById('regLiveFeeBreakdown');
     const liveFeeTotalEl = document.getElementById('regLiveFeeTotal');
+    const summaryEventEl = document.getElementById('regSummaryEvent');
+    const summaryTeamEl = document.getElementById('regSummaryTeam');
     if (!liveFeeTotalEl || !liveFeeBreakdownEl) return;
 
     const chosen = EVENTS_DATA.find((e) => e.id === selectedEventId);
     if (!chosen) {
       liveFeeTotalEl.textContent = '₹0';
       liveFeeBreakdownEl.textContent = 'Select an event in Step 2 to view fee breakdown';
+      if (summaryEventEl) summaryEventEl.textContent = 'None selected';
+      if (summaryTeamEl) summaryTeamEl.textContent = '—';
       return;
     }
+
+    if (summaryEventEl) summaryEventEl.textContent = chosen.title;
+    if (summaryTeamEl) summaryTeamEl.textContent = chosen.maxTeam > 1 ? `${chosen.maxTeam} members` : '1 (Individual)';
 
     const isSpot = chosen.id === 'reel-making' || chosen.id === 'spot-games';
     const accomEl = document.getElementById('regAccommodation');
@@ -666,8 +740,8 @@
       return `
         <div data-select-reg-event="${ev.id}" class="event-check-card ${isSelected ? 'is-selected' : ''}" role="radio" aria-checked="${isSelected}" tabindex="0">
           <div class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
-               style="border: 2px solid ${isSelected ? 'var(--gold-primary)' : 'rgba(255,255,255,0.3)'}; background: ${isSelected ? 'var(--gold-primary)' : 'transparent'};">
-            ${isSelected ? '<div class="w-2 h-2 rounded-full" style="background: #090A0F;"></div>' : ''}
+               style="border: 2px solid ${isSelected ? 'var(--gold-primary)' : 'var(--border-strong)'}; background: ${isSelected ? 'var(--gold-primary)' : 'transparent'};">
+            ${isSelected ? '<div class="w-2 h-2 rounded-full" style="background: #FFFFFF;"></div>' : ''}
           </div>
           <div class="flex-grow min-w-0 flex items-center justify-between gap-2.5">
             <div class="min-w-0 pr-1">
@@ -905,6 +979,182 @@
     });
   }
 
+  function validateStep1() {
+    clearFieldErrors(document.getElementById('regStep1'));
+    const errors = [];
+    const nameEl = document.getElementById('regName');
+    const emailEl = document.getElementById('regEmail');
+    const phoneEl = document.getElementById('regPhone');
+    const collegeEl = document.getElementById('regCollege');
+    const progEl = document.getElementById('regProgram');
+    const progOtherEl = document.getElementById('regProgramOther');
+    const yearEl = document.getElementById('regYear');
+    const dietEl = document.getElementById('regDietary');
+
+    if (!nameEl || !nameEl.value.trim()) errors.push([nameEl, 'Enter the lead delegate full name.']);
+    const emailVal = emailEl ? emailEl.value.trim() : '';
+    if (!emailVal || !isValidEmail(emailVal)) errors.push([emailEl, 'Enter a valid email address.']);
+    const phoneVal = phoneEl ? normalizePhone(phoneEl.value.trim()) : null;
+    if (!phoneVal) errors.push([phoneEl, 'Enter a valid 10-digit Indian mobile number.']);
+    if (!collegeEl || !collegeEl.value.trim()) errors.push([collegeEl, 'Enter your college or institution name.']);
+    if (!progEl || !progEl.value) {
+      errors.push([progEl, 'Select a department or program.']);
+    } else if (progEl.value === 'Other' && (!progOtherEl || !progOtherEl.value.trim())) {
+      errors.push([progOtherEl, 'Specify your department or program.']);
+    }
+    if (!yearEl || !yearEl.value) errors.push([yearEl, 'Select your year of study.']);
+
+    const isSpotPreselected = selectedEventId === 'reel-making' || selectedEventId === 'spot-games';
+    if (!isSpotPreselected && dietEl && !dietEl.value) {
+      errors.push([dietEl, 'Select a dietary preference.']);
+    }
+
+    if (errors.length > 0) {
+      errors.forEach(([el, msg]) => setFieldError(el, msg));
+      showRegError(`Please fix ${errors.length} highlighted ${errors.length === 1 ? 'field' : 'fields'} in Step 1.`);
+      if (errors[0][0]) errors[0][0].focus();
+      return false;
+    }
+    return true;
+  }
+
+  function validateStep2() {
+    clearFieldErrors(document.getElementById('regStep2'));
+    const chosenEvent = EVENTS_DATA.find((ev) => ev.id === selectedEventId);
+    if (!chosenEvent) {
+      showRegError('Please select one competition in Step 2.');
+      const firstCard = document.querySelector('[data-select-reg-event]');
+      if (firstCard) firstCard.focus();
+      return false;
+    }
+
+    if (chosenEvent.maxTeam <= 1) return true;
+
+    const errors = [];
+    const normName = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const leadName = document.getElementById('regName')?.value.trim() || '';
+    const leadEmail = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
+    const leadPhone = normalizePhone(document.getElementById('regPhone')?.value || '') || '';
+    const usedNames = new Map([[normName(leadName), `Lead Delegate (${leadName})`]]);
+    const usedPhones = new Map([[leadPhone, `Lead Delegate (${leadName})`]]);
+    const usedEmails = new Map([[leadEmail, `Lead Delegate (${leadName})`]]);
+
+    for (let i = 2; i <= chosenEvent.maxTeam; i++) {
+      const tmNameEl = document.getElementById(`tmName_${i}`);
+      const tmEmailEl = document.getElementById(`tmEmail_${i}`);
+      const tmPhoneEl = document.getElementById(`tmPhone_${i}`);
+      const tmProgEl = document.getElementById(`tmProgram_${i}`);
+      const tmProgOtherEl = document.getElementById(`tmProgramOther_${i}`);
+      const tmYearEl = document.getElementById(`tmYear_${i}`);
+      const tmDietEl = document.getElementById(`tmDiet_${i}`);
+
+      const tmName = tmNameEl ? tmNameEl.value.trim() : '';
+      const tmEmail = tmEmailEl ? tmEmailEl.value.trim() : '';
+      const tmPhoneRaw = tmPhoneEl ? tmPhoneEl.value.trim() : '';
+      const tmPhone = normalizePhone(tmPhoneRaw);
+
+      if (!tmName) errors.push([tmNameEl, `Enter Team Member ${i} name.`]);
+      else {
+        const cleanTmName = normName(tmName);
+        if (cleanTmName.length >= 3 && usedNames.has(cleanTmName)) {
+          errors.push([tmNameEl, `Matches ${usedNames.get(cleanTmName)}.`]);
+        } else {
+          usedNames.set(cleanTmName, `Team Member ${i} (${tmName})`);
+        }
+      }
+
+      if (!tmEmail || !isValidEmail(tmEmail)) errors.push([tmEmailEl, `Enter a valid email for Member ${i}.`]);
+      else if (usedEmails.has(tmEmail.toLowerCase())) {
+        errors.push([tmEmailEl, `Email already used by ${usedEmails.get(tmEmail.toLowerCase())}.`]);
+      } else {
+        usedEmails.set(tmEmail.toLowerCase(), `Team Member ${i} (${tmName})`);
+      }
+
+      if (!tmPhone) errors.push([tmPhoneEl, `Enter a 10-digit mobile for Member ${i}.`]);
+      else if (usedPhones.has(tmPhone)) {
+        errors.push([tmPhoneEl, `Phone already used by ${usedPhones.get(tmPhone)}.`]);
+      } else {
+        usedPhones.set(tmPhone, `Team Member ${i} (${tmName})`);
+      }
+
+      if (!tmProgEl || !tmProgEl.value) {
+        errors.push([tmProgEl, `Select department for Member ${i}.`]);
+      } else if (tmProgEl.value === 'Other' && (!tmProgOtherEl || !tmProgOtherEl.value.trim())) {
+        errors.push([tmProgOtherEl, `Specify department for Member ${i}.`]);
+      }
+      if (!tmYearEl || !tmYearEl.value) errors.push([tmYearEl, `Select year for Member ${i}.`]);
+      if (!tmDietEl || !tmDietEl.value) errors.push([tmDietEl, `Select dietary preference for Member ${i}.`]);
+    }
+
+    if (errors.length > 0) {
+      errors.forEach(([el, msg]) => setFieldError(el, msg));
+      showRegError(`Please fix ${errors.length} highlighted team roster ${errors.length === 1 ? 'field' : 'fields'}.`);
+      if (errors[0][0]) errors[0][0].focus();
+      return false;
+    }
+    return true;
+  }
+
+  function validateStep3() {
+    clearFieldErrors(document.getElementById('regStep3'));
+    const errors = [];
+    const refEl = document.getElementById('regReferralSource');
+    const dcmsEl = document.getElementById('regDcmsStudentName');
+    const consentEl = document.getElementById('regTermsConsent');
+
+    if (!refEl || !refEl.value) {
+      errors.push([refEl, 'Select how you heard about ASCEND \'26.']);
+    } else if (refEl.value === 'Student from DCMS, University of Calicut' && (!dcmsEl || !dcmsEl.value.trim())) {
+      errors.push([dcmsEl, 'Enter the referring DCMS student\'s name.']);
+    }
+    if (consentEl && !consentEl.checked) {
+      errors.push([consentEl, 'Please confirm participant accuracy and agree to the code of conduct and policies.']);
+    }
+
+    if (errors.length > 0) {
+      errors.forEach(([el, msg]) => setFieldError(el, msg));
+      showRegError(`Please fix ${errors.length} highlighted ${errors.length === 1 ? 'field' : 'fields'} in Step 3.`);
+      if (errors[0][0]) errors[0][0].focus();
+      return false;
+    }
+    return true;
+  }
+
+  document.getElementById('regNextToStep2')?.addEventListener('click', () => {
+    if (validateStep1()) {
+      goToRegStep(2);
+      delegateRegForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  document.getElementById('regBackToStep1')?.addEventListener('click', () => {
+    goToRegStep(1);
+    delegateRegForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.getElementById('regNextToStep3')?.addEventListener('click', () => {
+    if (validateStep2()) {
+      goToRegStep(3);
+      delegateRegForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  document.getElementById('regBackToStep2')?.addEventListener('click', () => {
+    goToRegStep(2);
+    delegateRegForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  document.querySelectorAll('[data-reg-step-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = Number(btn.getAttribute('data-reg-step-btn'));
+      if (!target || target === currentRegStep) return;
+      if (target < currentRegStep) {
+        goToRegStep(target);
+        return;
+      }
+      if (currentRegStep === 1 && !validateStep1()) return;
+      if (target === 3 && !validateStep2()) return;
+      goToRegStep(target);
+    });
+  });
+
   delegateRegForm.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!registrationIsOpen()) {
@@ -912,6 +1162,10 @@
       return;
     }
     if (document.getElementById('regWebsite').value) return;
+
+    if (!validateStep1()) { goToRegStep(1); return; }
+    if (!validateStep2()) { goToRegStep(2); return; }
+    if (!validateStep3()) { goToRegStep(3); return; }
 
     const name = document.getElementById('regName').value.trim();
     const email = document.getElementById('regEmail').value.trim();
@@ -1067,10 +1321,16 @@
       return showRegError('Please enter the name of the DCMS student who referred you.');
     }
 
+    const sponsorConsentEl = document.getElementById('regSponsorConsent');
+    const sponsorOptIn = !!(sponsorConsentEl && sponsorConsentEl.checked);
     const referralSummary = referralSource === 'Student from DCMS, University of Calicut'
       ? `DCMS Referral: ${dcmsStudentName} (${dcmsStudentBatch})`
       : referralSource;
-    const combinedNotes = [notes ? `Notes: ${notes}` : '', `Source: ${referralSummary}`].filter(Boolean).join(' | ');
+    const combinedNotes = [
+      notes ? `Notes: ${notes}` : '',
+      `Source: ${referralSummary}`,
+      `Sponsor Consent: ${sponsorOptIn ? 'Yes' : 'No'}`
+    ].filter(Boolean).join(' | ');
 
     const consentEl = document.getElementById('regTermsConsent');
     if (consentEl && !consentEl.checked) {
@@ -1100,6 +1360,8 @@
     renderUpiQr(upiLink);
     document.getElementById('upiRefDisplay').textContent = latestRefId;
     document.getElementById('upiPayNowBtn').setAttribute('href', upiLink);
+    const payeeEl = document.getElementById('upiPayeeDisplay');
+    if (payeeEl) payeeEl.textContent = SITE_CONFIG.payeeName;
     document.getElementById('upiIdDisplay').textContent = SITE_CONFIG.upiId;
     document.getElementById('upiAmountDisplay').textContent = '₹' + totalFee;
     document.getElementById('utrInput').value = '';
@@ -1136,6 +1398,7 @@
       notes: sheetSafe(combinedNotes),
       referralSource: sheetSafe(referralSummary),
       termsAccepted: 'Yes',
+      sponsorConsent: sponsorOptIn ? 'Yes' : 'No',
       paymentStatus: 'Unpaid',
       utr: ''
     };
@@ -1288,6 +1551,8 @@
     renderUpiQr(upiLink);
     document.getElementById('upiRefDisplay').textContent = refId;
     document.getElementById('upiPayNowBtn').setAttribute('href', upiLink);
+    const payeeEl = document.getElementById('upiPayeeDisplay');
+    if (payeeEl) payeeEl.textContent = SITE_CONFIG.payeeName;
     document.getElementById('upiIdDisplay').textContent = SITE_CONFIG.upiId;
     document.getElementById('upiAmountDisplay').textContent = '₹' + totalFee;
     document.getElementById('passName').textContent = d.name || 'Delegate';
@@ -1308,16 +1573,15 @@
 
   function renderStatus(d, shouldScroll = true) {
     const banner = document.getElementById('stBanner');
-    const tones = {
-      confirmed: ['REGISTRATION CONFIRMED — your payment is verified. Show this pass with your college ID at the registration desk.', 'rgba(16,185,129,.12)', '#6EE7B7'],
-      pending: ['Payment verification is under process by the ASCEND desk. Show this pass at the desk on arrival; once verified, your pass updates to confirmed.', 'rgba(245,158,11,.12)', '#FCD34D'],
-      unpaid: ['Registration details saved. If you have already paid or submitted your UTR, payment verification is under process by the desk. Otherwise, complete your UPI payment below.', 'rgba(245,158,11,.12)', '#FCD34D'],
-      rejected: ['We could not verify your payment. Tap "Retry Payment" below to submit your payment details or contact the desk on WhatsApp.', 'rgba(239,68,68,.12)', '#FCA5A5']
+    const messages = {
+      confirmed: 'REGISTRATION CONFIRMED — your payment is verified. Show this pass with your college ID at the registration desk.',
+      pending: 'Payment verification is under process by the ASCEND desk. Show this pass at the desk on arrival; once verified, your pass updates to confirmed.',
+      unpaid: 'Registration details saved. If you have already paid or submitted your UTR, payment verification is under process by the desk. Otherwise, complete your UPI payment below.',
+      rejected: 'We could not verify your payment. Tap "Retry Payment" below to submit your payment details or contact the desk.'
     };
-    const t = tones[d.state] || tones.pending;
-    banner.textContent = t[0];
-    banner.style.background = t[1];
-    banner.style.color = t[2];
+    const stateKey = messages[d.state] ? d.state : 'pending';
+    banner.textContent = messages[stateKey];
+    banner.className = `p-4 rounded-lg text-sm text-center font-semibold mb-4 status-banner--${stateKey}`;
 
     document.getElementById('stName').textContent = d.name;
     document.getElementById('stRef').textContent = d.refId;
@@ -1353,7 +1617,8 @@
     if (stNewReg) {
       stNewReg.onclick = () => {
         document.getElementById('registrationPassSection')?.classList.add('is-hidden');
-        delegateRegForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        goToRegStep(1);
+        document.getElementById('regFormGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
     }
 
@@ -1501,7 +1766,8 @@
   if (editRegBtn) {
     editRegBtn.addEventListener('click', () => {
       document.getElementById('registrationPassSection').classList.add('is-hidden');
-      delegateRegForm.scrollIntoView({ behavior: 'smooth' });
+      goToRegStep(3);
+      delegateRegForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
 })();

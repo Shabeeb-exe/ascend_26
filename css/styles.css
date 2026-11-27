@@ -240,6 +240,76 @@ body {
   border-color: var(--status-error);
 }
 
+.field-error-msg {
+  color: var(--status-error);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  margin-top: 0.375rem;
+  font-weight: 500;
+}
+
+.reg-progress-step {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem 0.875rem;
+  min-height: 44px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.reg-progress-step.is-active {
+  border-color: var(--gold-primary);
+  background: var(--gold-tint);
+  color: var(--text-primary);
+}
+
+.reg-progress-step.is-complete {
+  border-color: var(--gold-border);
+  color: var(--text-primary);
+}
+
+.status-banner--confirmed {
+  background: rgba(16, 122, 87, 0.12);
+  border: 1px solid rgba(16, 122, 87, 0.35);
+  color: #0B5E42;
+}
+[data-theme="dark"] .status-banner--confirmed {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #6EE7B7;
+}
+
+.status-banner--pending,
+.status-banner--unpaid {
+  background: rgba(138, 98, 8, 0.12);
+  border: 1px solid rgba(138, 98, 8, 0.35);
+  color: #6D4C04;
+}
+[data-theme="dark"] .status-banner--pending,
+[data-theme="dark"] .status-banner--unpaid {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #FCD34D;
+}
+
+.status-banner--rejected {
+  background: rgba(185, 28, 28, 0.1);
+  border: 1px solid rgba(185, 28, 28, 0.35);
+  color: #991B1B;
+}
+[data-theme="dark"] .status-banner--rejected {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #FCA5A5;
+}
+
 .input-field::placeholder {
   color: var(--text-muted);
 }

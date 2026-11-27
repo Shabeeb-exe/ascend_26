@@ -8,6 +8,6 @@
 | **Phase 1** | Regenerated brand/meta images & `Code.gs` header | **done** | Regenerated `apple-touch-icon.png`, `og-image.png` (1200×630), `assets/email-banner.png`, and updated `BANNER_IMG_URL` + PDF pass header in `apps-script/Code.gs` |
 | **Phase 2** | Multi-page structure & copy rewrite | **done** | Built 7 clean-URL pages (`index`, `events`, `register`, `sponsors`, `about`, `contact`, `policies`) via `scripts/build.mjs`, plain copy, inline-SVG icons, FAQ, legacy `?pass=` redirect, `TODO`/`DRAFT` placeholders for blank `DECISIONS` |
 | **Phase 3** | Light-first editorial tokens & image compression | **done** | Applied WCAG AA light (`#FAF7F2`) + dark (`#11100E`) tokens, removed glows/gradients/grid-pattern, `16px` body / `44px` targets, `prefers-reduced-motion`, compressed 31 team + 8 faculty + 3 ecosystem PNGs to WebP (all pages `262–625 KB`) |
-| **Phase 4** | 3-step registration redesign | **pending** | — |
+| **Phase 4** | 3-step registration redesign | **done** | 3-step flow (`Lead details` → `Events` → `Logistics & pay`) with progress indicator, sticky live fee summary, inline per-field errors + first-invalid focus + `aria-live` summary, split required/optional sponsor consent recorded in Sheet notes, UPI/payee shown only on payment step, high-contrast pass banners |
 | **Phase 5** | Signed pass keys, capacity cap, fee check & policies | **pending** | — |
 | **Phase 6** | Full Playwright + Lighthouse verification | **pending** | — |
