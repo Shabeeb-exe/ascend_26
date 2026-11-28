@@ -334,7 +334,7 @@ const GENERAL_GUIDELINES = [
 
 const FACULTY_DATA = [
   { name: 'Dr. Sreesha C H', badge: 'Head of the Department', role: 'Head of the Department & Associate Professor, DCMS', photo: 'assets/faculty/dr-sreesha-ch.webp', highlight: true },
-  { name: 'Dr. E. K. Satheesh', badge: 'Senior Professor', role: 'Senior Professor, Department of Commerce & Management Studies, Former Registrar, UoC', photo: 'assets/faculty/prof-ek-satheesh.webp' },
+  { name: 'Dr. E. K. Satheesh', badge: 'Senior Professor', role: 'Senior Professor, DCMS, Former Registrar, UoC', photo: 'assets/faculty/prof-ek-satheesh.webp' },
   { name: 'Mr. Hari Kumar C', badge: "Faculty Coordinator • ASCEND '26", role: 'Assistant Professor, DCMS', photo: 'assets/faculty/hari-kumar-c.webp' },
   { name: 'Dr. Natasha P', badge: 'Faculty', role: 'Assistant Professor, DCMS', photo: 'assets/faculty/dr-natasha-p.webp' },
   { name: 'Dr. Aparna Sajeev', badge: 'Faculty', role: 'Assistant Professor, DCMS', photo: 'assets/faculty/dr-aparna-sajeev.webp' },
