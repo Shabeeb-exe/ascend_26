@@ -583,8 +583,7 @@ select.input-field option {
     transition-duration: 0.001ms !important;
   }
   .marquee-track, .marquee-track-1, .marquee-track-2,
-  .hero-collage-track, .hero-collage-track--reverse, .status-pulse-dot,
-  .hero-logo-shine::after {
+  .hero-collage-track, .hero-collage-track--reverse, .status-pulse-dot {
     animation: none !important;
   }
   .reveal-on-scroll {
@@ -662,7 +661,7 @@ select.input-field option {
   border-color: var(--gold-border);
 }
 
-/* ---- -45deg KINETIC HERO COLLAGE (FULL BLEED, ZOOMED IN) ---- */
+/* ---- -45deg KINETIC HERO COLLAGE (FULL BLEED, BRIGHTER & SHARPER) ---- */
 .hero-collage-stage {
   position: absolute;
   top: -110%;
@@ -675,12 +674,12 @@ select.input-field option {
   gap: 0.75rem;
   transform: rotate(-45deg);
   transform-origin: center center;
-  opacity: 0.30;
+  opacity: 0.42;
   pointer-events: none;
   user-select: none;
 }
 [data-theme="dark"] .hero-collage-stage {
-  opacity: 0.34;
+  opacity: 0.45;
 }
 
 .hero-collage-track {
@@ -702,7 +701,6 @@ select.input-field option {
   object-fit: cover;
   border-radius: 8px;
   flex-shrink: 0;
-  filter: saturate(0.9);
 }
 
 @media (min-width: 768px) {
@@ -720,46 +718,27 @@ select.input-field option {
 .hero-photo-scrim {
   background: linear-gradient(
     90deg,
-    rgba(250, 247, 242, 0.88) 0%,
-    rgba(250, 247, 242, 0.66) 50%,
-    rgba(250, 247, 242, 0.44) 100%
+    rgba(250, 247, 242, 0.80) 0%,
+    rgba(250, 247, 242, 0.62) 55%,
+    rgba(250, 247, 242, 0.45) 100%
   );
 }
 [data-theme="dark"] .hero-photo-scrim {
   background: linear-gradient(
     90deg,
-    rgba(17, 16, 14, 0.88) 0%,
-    rgba(17, 16, 14, 0.66) 50%,
-    rgba(17, 16, 14, 0.44) 100%
+    rgba(17, 16, 14, 0.74) 0%,
+    rgba(17, 16, 14, 0.56) 55%,
+    rgba(17, 16, 14, 0.38) 100%
   );
 }
 
-/* ---- BIG SHINING HERO LOGO ---- */
-.hero-logo-shine {
-  position: relative;
-  overflow: hidden;
-  display: inline-block;
-}
-.hero-logo-shine::after {
-  content: '';
-  position: absolute;
-  top: -20%;
-  left: -60%;
-  width: 45%;
-  height: 140%;
-  background: linear-gradient(
-    105deg,
-    transparent 20%,
-    rgba(255, 248, 204, 0.55) 50%,
-    transparent 80%
-  );
-  transform: translate3d(-120%, 0, 0) skewX(-20deg);
-  animation: logoShineSweep 4.5s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes logoShineSweep {
-  0%, 55% { transform: translate3d(-120%, 0, 0) skewX(-20deg); }
-  100% { transform: translate3d(420%, 0, 0) skewX(-20deg); }
+.hero-snapshot-card {
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 24px;
+  width: 100%;
+  max-width: 400px;
 }
 
 @keyframes statusPulse {

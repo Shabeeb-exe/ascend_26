@@ -212,12 +212,42 @@
     }
   }
 
+  // Populate Event Snapshot card from SITE_CONFIG & EVENTS_DATA
+  const snapDatesEl = document.getElementById('snapDates');
+  const snapTentativeEl = document.getElementById('snapTentativeBadge');
+  const snapVenueEl = document.getElementById('snapVenue');
+  const snapDirectionsEl = document.getElementById('snapDirections');
+  const snapFeeLineEl = document.getElementById('snapFeeLine');
+  const snapRegBtnEl = document.getElementById('snapRegBtn');
+  if (typeof SITE_CONFIG !== 'undefined') {
+    if (snapDatesEl && SITE_CONFIG.eventDatesLabel) snapDatesEl.textContent = SITE_CONFIG.eventDatesLabel;
+    if (snapTentativeEl) snapTentativeEl.classList.toggle('is-hidden', !SITE_CONFIG.datesTentative);
+    if (snapVenueEl && SITE_CONFIG.venueShort) snapVenueEl.textContent = SITE_CONFIG.venueShort;
+    if (snapDirectionsEl && SITE_CONFIG.directionsUrl) snapDirectionsEl.setAttribute('href', SITE_CONFIG.directionsUrl);
+    if (snapFeeLineEl && typeof EVENTS_DATA !== 'undefined' && EVENTS_DATA.length > 0) {
+      const minFee = Math.min(...EVENTS_DATA.map((e) => Number(e.fee) || 0).filter((f) => f > 0));
+      if (Number.isFinite(minFee) && minFee > 0) {
+        snapFeeLineEl.textContent = `Entry from ₹${minFee} per person`;
+      }
+    }
+    if (snapRegBtnEl) {
+      const closedByTime = SITE_CONFIG.registrationClosesAt && Date.now() > new Date(SITE_CONFIG.registrationClosesAt).getTime();
+      const isOpen = SITE_CONFIG.registrationOpen !== false && !closedByTime;
+      if (!isOpen) {
+        snapRegBtnEl.textContent = 'Registration closed';
+        snapRegBtnEl.removeAttribute('href');
+        snapRegBtnEl.setAttribute('aria-disabled', 'true');
+        snapRegBtnEl.classList.add('opacity-60', 'pointer-events-none');
+      }
+    }
+  }
+
   const mobileRegBar = document.getElementById('mobileRegisterBar');
   if (mobileRegBar) {
     if (PAGE === 'register') {
       mobileRegBar.classList.add('is-hidden');
     } else {
-      const heroCta = document.getElementById('heroRegisterCta');
+      const heroCta = document.getElementById('snapRegBtn') || document.getElementById('heroRegisterCta');
       if (heroCta && typeof IntersectionObserver !== 'undefined') {
         const barObs = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {

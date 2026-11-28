@@ -13,10 +13,12 @@ const SITE_CONFIG = {
   feePerPerson: true,
   maxRoster: 4,
 
-  // ---- Event dates (TENTATIVE — update here once final dates are confirmed) ----
+  // ---- Event dates & venue (TENTATIVE — update here once final dates are confirmed) ----
   eventDatesLabel: 'January 18 & 19, 2027',
   eventStartsAt: '2027-01-18T09:00:00+05:30',
   datesTentative: true,
+  venueShort: 'DCMS, University of Calicut, Thenhipalam, Malappuram',
+  directionsUrl: 'https://www.google.com/maps/search/?api=1&query=Department+of+Commerce+and+Management+Studies+University+of+Calicut+Thenhipalam+Kerala+673635',
 
   // ---- Verified public metadata (fill from DECISIONS; null/TODO hides unverified stats) ----
   verifiedStats: null,
