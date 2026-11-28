@@ -173,20 +173,42 @@
   }
 
   const revealEls = document.querySelectorAll('.reveal-on-scroll');
-  if (revealEls.length > 0) {
-    if (reducedMotion || typeof IntersectionObserver === 'undefined') {
-      revealEls.forEach((el) => el.classList.add('is-revealed'));
-    } else {
-      const obs = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-revealed');
-            obs.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
-      revealEls.forEach((el) => obs.observe(el));
-    }
+  if (revealEls.length > 0 && !reducedMotion && typeof IntersectionObserver !== 'undefined') {
+    const revealEl = (el) => {
+      el.classList.remove('is-pending');
+      el.classList.add('is-revealed');
+    };
+    revealEls.forEach((el) => {
+      if (el.getBoundingClientRect().top > window.innerHeight + 40) {
+        el.classList.add('is-pending');
+      } else {
+        revealEl(el);
+      }
+    });
+    const revealVisible = () => {
+      let remaining = 0;
+      revealEls.forEach((el) => {
+        if (!el.classList.contains('is-pending')) return;
+        if (el.getBoundingClientRect().top <= window.innerHeight + 120) {
+          revealEl(el);
+        } else {
+          remaining++;
+        }
+      });
+      if (remaining === 0) window.removeEventListener('scroll', revealVisible);
+    };
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 120) {
+          revealEl(entry.target);
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0, rootMargin: '0px 0px 120px 0px' });
+    revealEls.forEach((el) => { if (el.classList.contains('is-pending')) obs.observe(el); });
+    window.addEventListener('scroll', revealVisible, { passive: true });
+  } else {
+    revealEls.forEach((el) => el.classList.add('is-revealed'));
   }
 
   const cdDaysEl = document.getElementById('cdDays');
@@ -263,28 +285,60 @@
     }
   }
 
+  // Populate derived counts & dates from data.js
+  if (typeof EVENTS_DATA !== 'undefined') {
+    document.querySelectorAll('[data-events-count]').forEach((el) => {
+      el.textContent = String(EVENTS_DATA.length);
+    });
+  }
+  if (typeof PAST_SPONSORS !== 'undefined') {
+    document.querySelectorAll('[data-sponsors-count]').forEach((el) => {
+      el.textContent = String(PAST_SPONSORS.length);
+    });
+  }
+  if (typeof TEAM_DATA !== 'undefined') {
+    document.querySelectorAll('[data-team-count]').forEach((el) => {
+      el.textContent = String(TEAM_DATA.length);
+    });
+  }
+  if (typeof FACULTY_DATA !== 'undefined') {
+    document.querySelectorAll('[data-faculty-count]').forEach((el) => {
+      el.textContent = String(FACULTY_DATA.length);
+    });
+  }
+  if (typeof SITE_CONFIG !== 'undefined' && SITE_CONFIG.eventDatesLabel) {
+    const homeDatesBig = document.getElementById('homeDatesBig');
+    const keyStripDates = document.getElementById('keyStripDates');
+    if (homeDatesBig) homeDatesBig.textContent = SITE_CONFIG.eventDatesLabel;
+    if (keyStripDates) keyStripDates.textContent = SITE_CONFIG.eventDatesLabel;
+  }
+
   const homeEventsList = document.getElementById('homeEventsList');
   if (homeEventsList && typeof EVENTS_DATA !== 'undefined') {
     homeEventsList.innerHTML = EVENTS_DATA.map((ev, idx) => {
       const num = String(idx + 1).padStart(2, '0');
       const feeText = ev.maxTeam > 1 ? `₹${ev.fee}/person (₹${ev.fee * ev.maxTeam} team)` : `₹${ev.fee}`;
+      const hookText = ev.desc || 'TODO: one-line hook';
       return `
-        <div class="home-event-row py-4 pr-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
-          <div class="flex items-start sm:items-center gap-3">
-            <span class="font-display text-xs font-bold tabular-nums w-5 flex-shrink-0" style="color: var(--text-muted);">${num}</span>
-            <span style="color: var(--gold-primary);">${getEventIconSvg(ev.icon)}</span>
-            <div>
-              <div class="font-bold text-base">${ev.title}</div>
-              <div class="text-xs sm:text-sm" style="color: var(--text-secondary);">${ev.format} · ${ev.category}</div>
+        <article class="surface-card surface-card-lift p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="font-display text-sm font-extrabold tabular-nums" style="color: var(--text-muted);">${num}</span>
+              <span class="badge-secondary">${ev.category}</span>
             </div>
+            <h3 class="font-display text-xl font-bold leading-snug">${ev.title}</h3>
+            <p class="text-sm mt-1.5 leading-relaxed" style="color: var(--text-secondary);">${hookText}</p>
           </div>
-          <div class="flex items-center justify-between sm:justify-end gap-4 pl-8 sm:pl-0">
-            <span class="text-sm font-semibold" style="color: var(--gold-primary);">${feeText}</span>
-            <a href="register.html?event=${encodeURIComponent(ev.id)}" class="btn-outline px-3.5 py-2 min-h-[44px] inline-flex items-center text-xs font-semibold">
-              Register
+          <div class="pt-3 border-t flex items-center justify-between gap-3" style="border-color: var(--border-subtle);">
+            <div class="text-xs leading-snug">
+              <div class="font-semibold" style="color: var(--text-primary);">${ev.format}</div>
+              <div class="mt-0.5" style="color: var(--text-muted);">${feeText}</div>
+            </div>
+            <a href="register.html?event=${encodeURIComponent(ev.id)}" class="btn-outline px-4 py-2.5 min-h-[44px] inline-flex items-center text-xs sm:text-sm font-semibold whitespace-nowrap">
+              Register →
             </a>
           </div>
-        </div>
+        </article>
       `;
     }).join('');
   }

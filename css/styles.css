@@ -43,6 +43,8 @@
 
   --status-success: #166534;
   --status-error: #991B1B;
+  --accent-secondary: #166534;
+  --accent-secondary-tint: #EAF4EE;
 
   --logo-metal-1: #22252C;
   --logo-metal-2: #525763;
@@ -80,6 +82,8 @@
 
   --status-success: #4ADE80;
   --status-error: #F87171;
+  --accent-secondary: #34D399;
+  --accent-secondary-tint: rgba(52, 211, 153, 0.14);
 
   --logo-metal-1: #8E939E;
   --logo-metal-2: #E8ECF2;
@@ -630,10 +634,12 @@ select.input-field option {
 .hero-stagger > *:nth-child(4) { animation-delay: 210ms; }
 
 .reveal-on-scroll {
-  opacity: 0;
-  transform: translateY(16px);
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
   will-change: transform, opacity;
+}
+.reveal-on-scroll.is-pending {
+  opacity: 0;
+  transform: translateY(16px);
 }
 .reveal-on-scroll.is-revealed {
   opacity: 1;
@@ -739,6 +745,52 @@ select.input-field option {
   padding: 24px;
   width: 100%;
   max-width: 400px;
+}
+
+.badge-secondary {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--accent-secondary-tint);
+  color: var(--accent-secondary);
+  border: 1px solid var(--accent-secondary);
+}
+
+.band-always-dark {
+  background: #141311;
+  color: #F5F2EB;
+  --bg-primary: #141311;
+  --bg-secondary: #1C1A17;
+  --bg-card: #1C1A17;
+  --bg-card-solid: #1C1A17;
+  --bg-elevated: #24211D;
+  --text-primary: #F5F2EB;
+  --text-secondary: #D4CFC4;
+  --text-muted: #A8A295;
+  --border-subtle: #2B2823;
+  --border-strong: #454038;
+  --accent-secondary: #34D399;
+  --accent-secondary-tint: rgba(52, 211, 153, 0.14);
+}
+
+.band-always-light {
+  background: #FAF7F2;
+  color: #141311;
+  --bg-primary: #FAF7F2;
+  --bg-secondary: #F1ECE3;
+  --bg-card: #FFFFFF;
+  --bg-card-solid: #FFFFFF;
+  --bg-elevated: #F1ECE3;
+  --text-primary: #141311;
+  --text-secondary: #423F39;
+  --text-muted: #635E54;
+  --border-subtle: #DDD6C8;
+  --border-strong: #B8B0A0;
+  --accent-secondary: #166534;
+  --accent-secondary-tint: #EAF4EE;
 }
 
 @keyframes statusPulse {
