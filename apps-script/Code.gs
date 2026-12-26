@@ -23,7 +23,7 @@
  */
 
 // ---------- SETTINGS (edit here) ----------
-var EVENT_DATES_TEXT = 'January 18 & 19, 2027 (tentative — final dates will be confirmed)';
+var EVENT_DATES_TEXT = 'February 1 & 2, 2027';
 var SITE_URL = 'https://ascend26.vercel.app/#register';
 var BANNER_IMG_URL = 'https://ascend26.vercel.app/assets/email-banner.png';
 var LOGO_IMG_URL = 'https://ascend26.vercel.app/apple-touch-icon.png';

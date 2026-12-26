@@ -71,6 +71,8 @@ const EVENT_JSON_LD = `<script type="application/ld+json">
   "description": "27th National Level Management Fest hosted by the Department of Commerce and Management Studies (DCMS), University of Calicut.",
   "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
   "eventStatus": "https://schema.org/EventScheduled",
+  "startDate": "2027-02-01T09:00:00+05:30",
+  "endDate": "2027-02-02",
   "location": {
     "@type": "Place",
     "name": "Department of Commerce and Management Studies (DCMS), University of Calicut",

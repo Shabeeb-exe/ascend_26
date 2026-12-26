@@ -767,12 +767,12 @@ select.input-field option {
 }
 
 .hero-text-panel {
-  background: rgba(250, 247, 242, 0.86);
+  background: rgba(250, 247, 242, 0.72);
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 12px 14px;
 }
 [data-theme="dark"] .hero-text-panel {
-  background: rgba(17, 16, 14, 0.82);
+  background: rgba(17, 16, 14, 0.66);
 }
 @media (min-width: 640px) {
   .hero-text-panel,

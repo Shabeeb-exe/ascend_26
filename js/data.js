@@ -13,10 +13,10 @@ const SITE_CONFIG = {
   feePerPerson: true,
   maxRoster: 4,
 
-  // ---- Event dates & venue (TENTATIVE — update here once final dates are confirmed) ----
-  eventDatesLabel: 'January 18 & 19, 2027',
-  eventStartsAt: '2027-01-18T09:00:00+05:30',
-  datesTentative: true,
+  // ---- Event dates & venue ----
+  eventDatesLabel: 'February 1 & 2, 2027',
+  eventStartsAt: '2027-02-01T09:00:00+05:30',
+  datesTentative: false,
   venueShort: 'DCMS, University of Calicut, Thenhipalam, Malappuram',
   directionsUrl: 'https://www.google.com/maps/search/?api=1&query=Department+of+Commerce+and+Management+Studies+University+of+Calicut+Thenhipalam+Kerala+673635',
 
@@ -361,8 +361,8 @@ const FAQ_DATA = [
     a: 'Complimentary lunch is included for all competitions except Reel Making and E Football/PES (where lunch is an optional ₹100 add-on). Complimentary Day 2 stay is provided for teams/participants who qualify for Day 2; paid campus stay before Day 1 or for non-qualifiers is ₹100 per person.'
   },
   {
-    q: 'Are the January 18 & 19, 2027 dates final?',
-    a: 'No — those dates are tentative and subject to official confirmation from DCMS, University of Calicut.'
+    q: 'When and where is ASCEND \'26?',
+    a: 'ASCEND \'26 takes place on February 1 & 2, 2027 at the Department of Commerce and Management Studies (DCMS), University of Calicut, Thenhipalam, Malappuram, Kerala.'
   },
   {
     q: 'How do UPI payment and pass confirmation work?',
