@@ -453,44 +453,85 @@ function sendDeskEmail_(sh, r) {
   }
 }
 
+/** Formats raw team sheet string into clean member names without exposing phone/email */
+function formatTeamNames_(teamStr) {
+  if (!teamStr) return '';
+  var parts = String(teamStr).split(/\s*[;\n\r]+\s*/);
+  var names = [];
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i].trim();
+    if (!p) continue;
+    p = p.replace(/^M\d+\s*[:.-]\s*/i, '');
+    p = p.replace(/\s*\([^)]*\)\s*/g, '').trim();
+    if (p) names.push(p);
+  }
+  return names.join(', ');
+}
+
+/** Shortens raw accommodation form labels for delegate-facing emails/PDF */
+function formatAccommodation_(acc) {
+  var s = String(acc || '').trim();
+  if (!s) return '';
+  if (/^no\b/i.test(s)) return 'Own arrangement';
+  return s;
+}
+
 function buildTeammateNoticeHtml_(d) {
   return (
-    '<div style="font-family:Arial,sans-serif;color:#141311;max-width:560px;margin:0 auto;padding:20px;">' +
-      '<h2 style="margin:0 0 10px 0;">You are registered for ASCEND \'26</h2>' +
-      '<p style="font-size:14px;line-height:1.6;">Your team registration from <strong>' + esc_(d.college) + '</strong> for <strong>' + esc_(d.events) + '</strong> is confirmed.</p>' +
-      '<p style="font-size:14px;line-height:1.6;"><strong>Reference ID:</strong> ' + esc_(d.ref) + '<br><strong>Lead Delegate:</strong> ' + esc_(d.name) + '</p>' +
-      '<p style="font-size:13px;color:#524E46;">Your lead delegate holds the official pass and QR code for verification at the desk. Bring a valid college ID card.</p>' +
-    '</div>'
+    '<!DOCTYPE html>' +
+    '<html>' +
+    '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>' +
+    '<body style="margin:0; padding:0; background-color:#FAF7F2; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color:#141311;">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAF7F2; padding:24px 12px;">' +
+        '<tr>' +
+          '<td align="center">' +
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; background-color:#FFFFFF; border:1px solid #DDD6C8; border-radius:6px; overflow:hidden;">' +
+              '<tr>' +
+                '<td style="padding:20px 24px 14px 24px; border-bottom:1px solid #DDD6C8;">' +
+                  '<div style="font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#8A6208;">ASCEND \'26 · DCMS, University of Calicut</div>' +
+                '</td>' +
+              '</tr>' +
+              '<tr>' +
+                '<td style="padding:24px;">' +
+                  '<div style="font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#065F46; margin-bottom:8px;">Registration Confirmed</div>' +
+                  '<h2 style="margin:0 0 12px 0; font-size:20px; font-weight:700; color:#141311; line-height:1.3;">You are registered for ASCEND \'26</h2>' +
+                  '<p style="margin:0 0 16px 0; font-size:14px; line-height:1.6; color:#332F2A;">Your team from <strong>' + esc_(d.college) + '</strong> is confirmed for <strong>' + esc_(d.events) + '</strong>.</p>' +
+                  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #DDD6C8; border-bottom:1px solid #DDD6C8; margin-bottom:16px; font-size:13px;">' +
+                    '<tr><td style="padding:8px 0; color:#524E46; width:38%;">Reference ID</td><td style="padding:8px 0; font-weight:700; color:#141311; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;">' + esc_(d.ref) + '</td></tr>' +
+                    '<tr style="border-top:1px solid #EDE8DE;"><td style="padding:8px 0; color:#524E46;">Lead delegate</td><td style="padding:8px 0; font-weight:600; color:#141311;">' + esc_(d.name) + '</td></tr>' +
+                    '<tr style="border-top:1px solid #EDE8DE;"><td style="padding:8px 0; color:#524E46;">Dates</td><td style="padding:8px 0; color:#141311;">' + esc_(EVENT_DATES_TEXT) + '</td></tr>' +
+                  '</table>' +
+                  '<p style="margin:0; font-size:13px; line-height:1.55; color:#524E46;">Your lead delegate holds the official pass and QR code. Bring a valid college ID card to the registration desk on arrival.</p>' +
+                '</td>' +
+              '</tr>' +
+            '</table>' +
+          '</td>' +
+        '</tr>' +
+      '</table>' +
+    '</body>' +
+    '</html>'
   );
 }
 
-/** Official ASCEND '26 executive signature block */
+/** Minimal editorial ASCEND '26 sign-off (no boxed logo, no emojis) */
 function buildEmailSignatureHtml_() {
   return (
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px; padding-top:20px; border-top:2px solid #e2e8f0; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Arial, sans-serif;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px; padding-top:18px; border-top:1px solid #DDD6C8; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif;">' +
       '<tr>' +
-        '<td style="vertical-align:top; width:56px; padding-right:14px;">' +
-          '<a href="https://ascend26.vercel.app/" target="_blank" style="display:block; text-decoration:none;">' +
-            '<img src="' + LOGO_IMG_URL + '" alt="ASCEND \'26 Logo" width="52" height="52" border="0" style="width:52px; height:52px; border-radius:10px; border:1.5px solid #C89B2B; display:block; outline:none; background-color:#090A0F;" />' +
-          '</a>' +
-        '</td>' +
         '<td style="vertical-align:top;">' +
-          '<div style="font-size:14px; font-weight:800; color:#0f172a; letter-spacing:0.3px;">Executive Organizing Committee</div>' +
-          '<div style="font-size:12.5px; font-weight:700; color:#B45309; margin-top:2px;">ASCEND \'26 — 27th National Level Management Fest</div>' +
-          '<div style="font-size:11.5px; color:#475569; margin-top:2px;">Department of Commerce and Management Studies (DCMS)</div>' +
-          '<div style="font-size:11.5px; color:#64748b;">University of Calicut, Thenhipalam, Malappuram, Kerala – 673635</div>' +
-          '<div style="margin-top:10px; font-size:11.5px; line-height:1.7; color:#334155;">' +
-            '<span>💬 <strong>Desk WhatsApp:</strong> <a href="' + DESK_WHATSAPP + '" style="color:#0f766e; text-decoration:none; font-weight:600;">' + DESK_CONTACT_DISPLAY + '</a> (' + esc_(DESK_CONTACT_NAME) + ')</span><br/>' +
-            '<span>✉️ <strong>Official Email:</strong> <a href="mailto:' + OFFICIAL_EMAIL + '" style="color:#0f766e; text-decoration:none;">' + OFFICIAL_EMAIL + '</a></span> &nbsp;|&nbsp; ' +
-            '<span>🌐 <strong>Web:</strong> <a href="https://ascend26.vercel.app/" style="color:#0f766e; text-decoration:none;">ascend26.vercel.app</a></span> &nbsp;|&nbsp; ' +
-            '<span><strong>Instagram:</strong> ' + esc_(INSTAGRAM_HANDLE) + '</span>' +
+          '<div style="font-size:14px; font-weight:700; color:#141311;">ASCEND \'26 Desk</div>' +
+          '<div style="font-size:12.5px; color:#524E46; margin-top:2px;">Department of Commerce and Management Studies</div>' +
+          '<div style="font-size:12.5px; color:#524E46;">University of Calicut, Thenhipalam, Malappuram, Kerala – 673635</div>' +
+          '<div style="margin-top:10px; font-size:12px; line-height:1.8; color:#524E46;">' +
+            '<a href="' + DESK_WHATSAPP + '" style="color:#141311; text-decoration:underline;">WhatsApp ' + DESK_CONTACT_DISPLAY + '</a> (' + esc_(DESK_CONTACT_NAME) + ')' +
+            ' &nbsp;&middot;&nbsp; ' +
+            '<a href="mailto:' + OFFICIAL_EMAIL + '" style="color:#141311; text-decoration:underline;">' + OFFICIAL_EMAIL + '</a><br/>' +
+            '<a href="https://ascend26.vercel.app/" style="color:#141311; text-decoration:underline;">ascend26.vercel.app</a>' +
+            ' &nbsp;&middot;&nbsp; ' +
+            '<a href="' + INSTAGRAM_URL + '" style="color:#141311; text-decoration:underline;">' + esc_(INSTAGRAM_HANDLE) + '</a>' +
           '</div>' +
-        '</td>' +
-      '</tr>' +
-      '<tr>' +
-        '<td colspan="2" style="padding-top:14px;">' +
-          '<div style="font-size:10px; color:#94a3b8; line-height:1.45; border-top:1px dashed #e2e8f0; padding-top:10px;">' +
-            '<em>Official communication from ASCEND \'26 Executive Committee. Please carry your valid Institutional ID card along with your Delegate Pass for campus entry and arena reporting.</em>' +
+          '<div style="margin-top:12px; font-size:11.5px; color:#736D63; line-height:1.5;">' +
+            'Bring your valid college ID card to the registration desk.' +
           '</div>' +
         '</td>' +
       '</tr>' +
@@ -498,9 +539,11 @@ function buildEmailSignatureHtml_() {
   );
 }
 
-/** Professional Registration Confirmed HTML Email */
+/** Minimal Editorial Registration Confirmed HTML Email */
 function buildConfirmedEmailHtml_(d, hasPdf) {
   var waHelpUrl = 'https://wa.me/' + DESK_WHATSAPP_NUMBER + '?text=' + encodeURIComponent("Hello ASCEND '26 Desk, I have a query regarding my confirmed pass. Reference ID: " + d.ref);
+  var cleanTeam = formatTeamNames_(d.team);
+  var cleanAcc = formatAccommodation_(d.accommodation);
 
   return (
     '<!DOCTYPE html>' +
@@ -510,94 +553,74 @@ function buildConfirmedEmailHtml_(d, hasPdf) {
       '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
       '<title>ASCEND \'26 Registration Confirmed</title>' +
     '</head>' +
-    '<body style="margin:0; padding:0; background-color:#0d111a; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color:#1e293b;">' +
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0d111a; padding:20px 10px;">' +
+    '<body style="margin:0; padding:0; background-color:#FAF7F2; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color:#141311;">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAF7F2; padding:24px 12px;">' +
         '<tr>' +
           '<td align="center">' +
-            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:620px; background-color:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 10px 25px rgba(0,0,0,0.4); border:1px solid #1e2538;">' +
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; background-color:#FFFFFF; border:1px solid #DDD6C8; border-radius:6px; overflow:hidden;">' +
               '<!-- Top Banner Image -->' +
               '<tr>' +
-                '<td style="padding:0; background-color:#090A0F; text-align:center;">' +
+                '<td style="padding:0; border-bottom:1px solid #DDD6C8; text-align:center;">' +
                   '<a href="https://ascend26.vercel.app/" target="_blank" style="display:block; text-decoration:none;">' +
-                    '<img src="' + BANNER_IMG_URL + '" alt="ASCEND \'26 Banner" width="620" border="0" style="width:100%; max-width:620px; height:auto; display:block; outline:none; border:none;" />' +
+                    '<img src="' + BANNER_IMG_URL + '" alt="ASCEND \'26 — DCMS, University of Calicut" width="600" border="0" style="width:100%; max-width:600px; height:auto; display:block; outline:none; border:none;" />' +
                   '</a>' +
-                '</td>' +
-              '</tr>' +
-              '<!-- Gold Accent Line -->' +
-              '<tr>' +
-                '<td style="height:4px; background:linear-gradient(90deg, #9E7312 0%, #E6BE53 50%, #C89B2B 100%); background-color:#C89B2B; font-size:1px; line-height:1px;">&nbsp;</td>' +
-              '</tr>' +
-              '<!-- Header Sub-Bar -->' +
-              '<tr>' +
-                '<td style="background-color:#0f172a; padding:10px 20px; text-align:center;">' +
-                  '<span style="color:#E6BE53; font-size:10.5px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;">27th National Level Management Fest • DCMS, University of Calicut</span>' +
                 '</td>' +
               '</tr>' +
               '<!-- Content Body -->' +
               '<tr>' +
-                '<td style="padding:28px 24px 20px 24px;">' +
-                  '<!-- Status Pill -->' +
-                  '<div style="display:inline-block; padding:4px 12px; background-color:#ecfdf5; border:1px solid #a7f3d0; border-radius:9999px; font-size:11px; font-weight:700; color:#065f46; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px;">' +
-                    '✓ Payment Verified &amp; Registration Confirmed' +
+                '<td style="padding:28px 26px 24px 26px;">' +
+                  '<div style="font-size:11px; font-weight:700; letter-spacing:1.1px; text-transform:uppercase; color:#065F46; margin-bottom:8px;">' +
+                    'Registration Confirmed' +
                   '</div>' +
-                  '<h1 style="margin:0 0 12px 0; font-size:21px; font-weight:800; color:#0f172a; line-height:1.3;">' +
-                    'Welcome to ASCEND \'26!' +
+                  '<h1 style="margin:0 0 12px 0; font-size:22px; font-weight:700; color:#141311; line-height:1.25;">' +
+                    'You\'re confirmed for ASCEND \'26' +
                   '</h1>' +
-                  '<p style="margin:0 0 14px 0; font-size:13.5px; line-height:1.6; color:#334155;">' +
-                    'Dear <strong>' + esc_(d.name) + '</strong>' + (d.team ? ' &amp; Team' : '') + ',' +
-                  '</p>' +
-                  '<p style="margin:0 0 18px 0; font-size:13.5px; line-height:1.6; color:#334155;">' +
-                    'Your payment has been verified by our executive desk, and your registration for <strong>ASCEND \'26</strong> is officially <strong>CONFIRMED</strong>. Your delegate pass is issued below.' +
+                  '<p style="margin:0 0 22px 0; font-size:14px; line-height:1.6; color:#332F2A;">' +
+                    'Hi <strong>' + esc_(d.name) + '</strong>' + (cleanTeam ? ' &amp; team' : '') + ', we\'ve verified your payment. Your delegate pass is below' + (hasPdf ? ' and attached as a printable PDF' : '') + '.' +
                   '</p>' +
 
-                  '<!-- Delegate Pass Card in Email -->' +
-                  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc; border:2px solid #C89B2B; border-radius:10px; margin-bottom:20px; overflow:hidden;">' +
+                  '<!-- Delegate Pass Summary -->' +
+                  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #DDD6C8; border-radius:4px; margin-bottom:22px;">' +
                     '<tr>' +
-                      '<td style="background-color:#0f172a; padding:12px 18px; border-bottom:1px solid #C89B2B;">' +
-                        '<table width="100%" cellpadding="0" cellspacing="0" border="0">' +
-                          '<tr>' +
-                            '<td style="font-size:11.5px; font-weight:800; color:#E6BE53; text-transform:uppercase; letter-spacing:1px;">OFFICIAL DELEGATE PASS</td>' +
-                            '<td align="right" style="font-size:11px; font-weight:700; color:#34D399; text-transform:uppercase;">STATUS: CONFIRMED</td>' +
-                          '</tr>' +
-                        '</table>' +
+                      '<td style="padding:14px 18px; border-bottom:1px solid #DDD6C8;">' +
+                        '<div style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.9px; color:#524E46; font-weight:700;">Delegate Pass &middot; Confirmed</div>' +
+                        '<div style="font-size:22px; font-weight:700; color:#8A6208; letter-spacing:1.2px; margin-top:4px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;">' + esc_(d.ref) + '</div>' +
                       '</td>' +
                     '</tr>' +
                     '<tr>' +
-                      '<td style="padding:16px 18px;">' +
-                        '<div style="font-size:10px; text-transform:uppercase; color:#64748b; font-weight:700; letter-spacing:0.5px;">Reference ID</div>' +
-                        '<div style="font-size:22px; font-weight:800; color:#B45309; letter-spacing:1.5px; margin:2px 0 12px 0; font-family:monospace;">' + esc_(d.ref) + '</div>' +
-                        '<table width="100%" cellpadding="6" cellspacing="0" border="0" style="font-size:12.5px; color:#334155; border-collapse:collapse;">' +
-                          '<tr style="border-top:1px solid #e2e8f0;"><td style="color:#64748b; width:34%; font-weight:600;">Lead Delegate</td><td style="font-weight:700; color:#0f172a;">' + esc_(d.name) + '</td></tr>' +
-                          '<tr style="border-top:1px solid #e2e8f0;"><td style="color:#64748b; font-weight:600;">Institution</td><td>' + esc_(d.college) + '</td></tr>' +
-                          (d.program ? '<tr style="border-top:1px solid #e2e8f0;"><td style="color:#64748b; font-weight:600;">Program / Year</td><td>' + esc_(d.program) + (d.year ? ' (' + esc_(d.year) + ')' : '') + '</td></tr>' : '') +
-                          '<tr style="border-top:1px solid #e2e8f0;"><td style="color:#64748b; font-weight:600;">Registered Event(s)</td><td style="font-weight:600; color:#0f172a;">' + esc_(d.events) + '</td></tr>' +
-                          (d.team ? '<tr style="border-top:1px solid #e2e8f0;"><td style="color:#64748b; font-weight:600;">Team Members</td><td>' + esc_(d.team) + '</td></tr>' : '') +
-                          '<tr style="border-top:1px solid #e2e8f0;"><td style="color:#64748b; font-weight:600;">Fee Paid</td><td style="font-weight:700; color:#059669;">₹' + esc_(d.fee) + ' (Verified)</td></tr>' +
-                          (d.utr ? '<tr style="border-top:1px solid #e2e8f0;"><td style="color:#64748b; font-weight:600;">UTR / Txn ID</td><td style="font-family:monospace;">' + esc_(d.utr) + '</td></tr>' : '') +
-                          (d.accommodation ? '<tr style="border-top:1px solid #e2e8f0;"><td style="color:#64748b; font-weight:600;">Accommodation</td><td>' + esc_(d.accommodation) + '</td></tr>' : '') +
-                          '<tr style="border-top:1px solid #e2e8f0;"><td style="color:#64748b; font-weight:600;">Dates</td><td>' + esc_(EVENT_DATES_TEXT) + '</td></tr>' +
-                          '<tr style="border-top:1px solid #e2e8f0;"><td style="color:#64748b; font-weight:600;">Venue</td><td>' + esc_(VENUE_TEXT) + '</td></tr>' +
+                      '<td style="padding:6px 18px 10px 18px;">' +
+                        '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:13px; color:#141311; border-collapse:collapse;">' +
+                          '<tr><td style="padding:8px 0; color:#524E46; width:36%; border-bottom:1px solid #EDE8DE;">Lead delegate</td><td style="padding:8px 0; font-weight:600; border-bottom:1px solid #EDE8DE;">' + esc_(d.name) + '</td></tr>' +
+                          '<tr><td style="padding:8px 0; color:#524E46; border-bottom:1px solid #EDE8DE;">Institution</td><td style="padding:8px 0; border-bottom:1px solid #EDE8DE;">' + esc_(d.college) + '</td></tr>' +
+                          (d.program ? '<tr><td style="padding:8px 0; color:#524E46; border-bottom:1px solid #EDE8DE;">Program</td><td style="padding:8px 0; border-bottom:1px solid #EDE8DE;">' + esc_(d.program) + (d.year ? ' (' + esc_(d.year) + ')' : '') + '</td></tr>' : '') +
+                          '<tr><td style="padding:8px 0; color:#524E46; border-bottom:1px solid #EDE8DE;">Event(s)</td><td style="padding:8px 0; font-weight:600; border-bottom:1px solid #EDE8DE;">' + esc_(d.events) + '</td></tr>' +
+                          (cleanTeam ? '<tr><td style="padding:8px 0; color:#524E46; border-bottom:1px solid #EDE8DE;">Teammates</td><td style="padding:8px 0; border-bottom:1px solid #EDE8DE;">' + esc_(cleanTeam) + '</td></tr>' : '') +
+                          '<tr><td style="padding:8px 0; color:#524E46; border-bottom:1px solid #EDE8DE;">Fee paid</td><td style="padding:8px 0; font-weight:600; color:#065F46; border-bottom:1px solid #EDE8DE;">₹' + esc_(d.fee) + ' (verified)</td></tr>' +
+                          (d.utr ? '<tr><td style="padding:8px 0; color:#524E46; border-bottom:1px solid #EDE8DE;">UTR</td><td style="padding:8px 0; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; border-bottom:1px solid #EDE8DE;">' + esc_(d.utr) + '</td></tr>' : '') +
+                          (cleanAcc ? '<tr><td style="padding:8px 0; color:#524E46; border-bottom:1px solid #EDE8DE;">Accommodation</td><td style="padding:8px 0; border-bottom:1px solid #EDE8DE;">' + esc_(cleanAcc) + '</td></tr>' : '') +
+                          '<tr><td style="padding:8px 0; color:#524E46; border-bottom:1px solid #EDE8DE;">Dates</td><td style="padding:8px 0; border-bottom:1px solid #EDE8DE;">' + esc_(EVENT_DATES_TEXT) + '</td></tr>' +
+                          '<tr><td style="padding:8px 0; color:#524E46;">Venue</td><td style="padding:8px 0;">' + esc_(VENUE_TEXT) + '</td></tr>' +
                         '</table>' +
                       '</td>' +
                     '</tr>' +
                   '</table>' +
 
-                  (hasPdf ?
-                    '<div style="background-color:#f0fdf4; border-left:4px solid #10b981; padding:12px 14px; border-radius:4px; margin-bottom:18px; font-size:12.5px; color:#065f46; line-height:1.5;">' +
-                      '📎 <strong>PDF Pass Attached:</strong> Your official printable <strong>ASCEND \'26 Delegate Pass (PDF)</strong> is attached to this email. You can save it to your phone or take a printout.' +
-                    '</div>' : '') +
+                  '<p style="margin:0 0 22px 0; font-size:13.5px; line-height:1.6; color:#332F2A;">' +
+                    'Please carry your college ID card along with this pass (printed or digital) to the registration desk on arrival. Reporting timings and room details will be posted on <a href="https://ascend26.vercel.app/" style="color:#141311; text-decoration:underline;">ascend26.vercel.app</a>.' +
+                  '</p>' +
 
-                  '<div style="background-color:#eff6ff; border-left:4px solid #3b82f6; padding:12px 14px; border-radius:4px; margin-bottom:20px; font-size:12px; color:#1e40af; line-height:1.5;">' +
-                    '💡 <strong>Reporting Checklist:</strong> Please carry your valid College / University ID card along with this pass to the registration desk on arrival. Event-wise reporting timings and room allocations will be announced on the web portal.' +
-                  '</div>' +
+                  '<!-- Primary Action + Quiet Secondary Link -->' +
+                  '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:6px;">' +
+                    '<tr>' +
+                      '<td style="padding-right:16px;">' +
+                        '<a href="' + (d.portalUrl || SITE_URL) + '" target="_blank" style="display:inline-block; padding:12px 22px; background-color:#8A6208; color:#FFFFFF; font-size:13.5px; font-weight:600; text-decoration:none; border-radius:4px;">View live pass</a>' +
+                      '</td>' +
+                      '<td>' +
+                        '<a href="' + waHelpUrl + '" target="_blank" style="display:inline-block; padding:10px 0; font-size:13.5px; font-weight:500; color:#141311; text-decoration:underline;">WhatsApp helpdesk</a>' +
+                      '</td>' +
+                    '</tr>' +
+                  '</table>' +
 
-                  '<!-- Action Buttons -->' +
-                  '<div style="margin-bottom:20px;">' +
-                    '<a href="' + (d.portalUrl || SITE_URL) + '" target="_blank" style="display:inline-block; padding:11px 20px; background:linear-gradient(135deg, #C89B2B 0%, #9E7312 100%); background-color:#C89B2B; color:#ffffff; font-size:12.5px; font-weight:700; text-decoration:none; border-radius:6px; margin-right:8px; margin-bottom:8px;">Open Live Pass on Portal ↗</a>' +
-                    '<a href="' + waHelpUrl + '" target="_blank" style="display:inline-block; padding:11px 20px; background-color:#25D366; color:#ffffff; font-size:12.5px; font-weight:700; text-decoration:none; border-radius:6px; margin-bottom:8px;">WhatsApp Helpdesk ↗</a>' +
-                  '</div>' +
-
-                  '<!-- Custom Signature -->' +
                   buildEmailSignatureHtml_() +
                 '</td>' +
               '</tr>' +
@@ -610,7 +633,7 @@ function buildConfirmedEmailHtml_(d, hasPdf) {
   );
 }
 
-/** Professional Payment Rejected / Action Required HTML Email */
+/** Minimal Editorial Payment Verification Notice HTML Email */
 function buildPaymentRejectedEmailHtml_(d) {
   var rejectWaText = "Hello ASCEND '26 Desk, my payment could not be verified for Reference ID: " + d.ref + " (Amount: ₹" + d.fee + "). Here is my payment screenshot and transaction details:";
   var rejectWaUrl = 'https://wa.me/' + DESK_WHATSAPP_NUMBER + '?text=' + encodeURIComponent(rejectWaText);
@@ -623,72 +646,58 @@ function buildPaymentRejectedEmailHtml_(d) {
       '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
       '<title>ASCEND \'26 Payment Verification Notice</title>' +
     '</head>' +
-    '<body style="margin:0; padding:0; background-color:#0d111a; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color:#1e293b;">' +
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0d111a; padding:20px 10px;">' +
+    '<body style="margin:0; padding:0; background-color:#FAF7F2; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color:#141311;">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAF7F2; padding:24px 12px;">' +
         '<tr>' +
           '<td align="center">' +
-            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:620px; background-color:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 10px 25px rgba(0,0,0,0.4); border:1px solid #1e2538;">' +
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; background-color:#FFFFFF; border:1px solid #DDD6C8; border-radius:6px; overflow:hidden;">' +
               '<!-- Top Banner Image -->' +
               '<tr>' +
-                '<td style="padding:0; background-color:#090A0F; text-align:center;">' +
+                '<td style="padding:0; border-bottom:1px solid #DDD6C8; text-align:center;">' +
                   '<a href="https://ascend26.vercel.app/" target="_blank" style="display:block; text-decoration:none;">' +
-                    '<img src="' + BANNER_IMG_URL + '" alt="ASCEND \'26 Banner" width="620" border="0" style="width:100%; max-width:620px; height:auto; display:block; outline:none; border:none;" />' +
+                    '<img src="' + BANNER_IMG_URL + '" alt="ASCEND \'26 — DCMS, University of Calicut" width="600" border="0" style="width:100%; max-width:600px; height:auto; display:block; outline:none; border:none;" />' +
                   '</a>' +
-                '</td>' +
-              '</tr>' +
-              '<!-- Gold Accent Line -->' +
-              '<tr>' +
-                '<td style="height:4px; background:linear-gradient(90deg, #9E7312 0%, #E6BE53 50%, #C89B2B 100%); background-color:#C89B2B; font-size:1px; line-height:1px;">&nbsp;</td>' +
-              '</tr>' +
-              '<!-- Header Sub-Bar -->' +
-              '<tr>' +
-                '<td style="background-color:#0f172a; padding:10px 20px; text-align:center;">' +
-                  '<span style="color:#E6BE53; font-size:10.5px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;">Department of Commerce and Management Studies • University of Calicut</span>' +
                 '</td>' +
               '</tr>' +
               '<!-- Content Body -->' +
               '<tr>' +
-                '<td style="padding:28px 24px 20px 24px;">' +
-                  '<!-- Status Pill -->' +
-                  '<div style="display:inline-block; padding:4px 12px; background-color:#fef2f2; border:1px solid #fecaca; border-radius:9999px; font-size:11px; font-weight:700; color:#991b1b; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px;">' +
-                    'Action Required • Payment Verification Pending' +
+                '<td style="padding:28px 26px 24px 26px;">' +
+                  '<div style="font-size:11px; font-weight:700; letter-spacing:1.1px; text-transform:uppercase; color:#991B1B; margin-bottom:8px;">' +
+                    'Payment Verification Required' +
                   '</div>' +
-                  '<h1 style="margin:0 0 12px 0; font-size:21px; font-weight:800; color:#0f172a; line-height:1.3;">' +
-                    'Payment Verification Notice' +
+                  '<h1 style="margin:0 0 12px 0; font-size:22px; font-weight:700; color:#141311; line-height:1.25;">' +
+                    'We couldn\'t match your payment' +
                   '</h1>' +
-                  '<p style="margin:0 0 14px 0; font-size:13.5px; line-height:1.6; color:#334155;">' +
-                    'Dear <strong>' + esc_(d.name) + '</strong>,' +
-                  '</p>' +
-                  '<p style="margin:0 0 16px 0; font-size:13.5px; line-height:1.6; color:#334155;">' +
-                    'Thank you for registering for <strong>ASCEND \'26</strong>. Our verification desk was unable to match or confirm a completed UPI payment for your registration:' +
+                  '<p style="margin:0 0 20px 0; font-size:14px; line-height:1.6; color:#332F2A;">' +
+                    'Hi <strong>' + esc_(d.name) + '</strong>, our desk couldn\'t confirm a completed UPI payment for the registration below:' +
                   '</p>' +
 
-                  '<!-- Reference Summary Box -->' +
-                  '<div style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px 16px; margin-bottom:18px;">' +
-                    '<table width="100%" cellpadding="4" cellspacing="0" border="0" style="font-size:12.5px; color:#334155;">' +
-                      '<tr><td style="color:#64748b; width:34%; font-weight:600;">Reference ID</td><td style="font-weight:800; color:#B45309; font-family:monospace; font-size:14px;">' + esc_(d.ref) + '</td></tr>' +
-                      '<tr><td style="color:#64748b; font-weight:600;">Event(s)</td><td style="font-weight:600;">' + esc_(d.events) + '</td></tr>' +
-                      '<tr><td style="color:#64748b; font-weight:600;">Registration Fee</td><td style="font-weight:700; color:#b91c1c;">₹' + esc_(d.fee) + '</td></tr>' +
-                      (d.utr ? '<tr><td style="color:#64748b; font-weight:600;">Submitted UTR</td><td style="font-family:monospace;">' + esc_(d.utr) + '</td></tr>' : '') +
-                    '</table>' +
-                  '</div>' +
+                  '<!-- Reference Summary -->' +
+                  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #DDD6C8; border-bottom:1px solid #DDD6C8; margin-bottom:20px; font-size:13px; color:#141311;">' +
+                    '<tr><td style="padding:9px 0; color:#524E46; width:36%; border-bottom:1px solid #EDE8DE;">Reference ID</td><td style="padding:9px 0; font-weight:700; color:#8A6208; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; border-bottom:1px solid #EDE8DE;">' + esc_(d.ref) + '</td></tr>' +
+                    '<tr><td style="padding:9px 0; color:#524E46; border-bottom:1px solid #EDE8DE;">Event(s)</td><td style="padding:9px 0; font-weight:600; border-bottom:1px solid #EDE8DE;">' + esc_(d.events) + '</td></tr>' +
+                    '<tr><td style="padding:9px 0; color:#524E46;' + (d.utr ? ' border-bottom:1px solid #EDE8DE;' : '') + '">Registration fee</td><td style="padding:9px 0; font-weight:600; color:#991B1B;' + (d.utr ? ' border-bottom:1px solid #EDE8DE;' : '') + '">₹' + esc_(d.fee) + '</td></tr>' +
+                    (d.utr ? '<tr><td style="padding:9px 0; color:#524E46;">Submitted UTR</td><td style="padding:9px 0; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;">' + esc_(d.utr) + '</td></tr>' : '') +
+                  '</table>' +
 
-                  '<!-- Instructions -->' +
-                  '<div style="background-color:#fffbeb; border-left:4px solid #f59e0b; padding:14px 16px; border-radius:4px; margin-bottom:20px; font-size:12.5px; line-height:1.6; color:#92400e;">' +
-                    '<strong>How to resolve this:</strong>' +
-                    '<ul style="margin:6px 0 0 0; padding-left:18px;">' +
-                      '<li><strong>If you have already paid:</strong> Click the button below to WhatsApp your payment screenshot and 12-digit UPI transaction number (UTR) to our desk. We will immediately check bank records and confirm your pass.</li>' +
-                      '<li style="margin-top:4px;"><strong>If you have not paid yet:</strong> Visit our registration portal, complete the UPI payment using the official QR code or UPI ID shown on the payment step, and submit your UTR.</li>' +
-                    '</ul>' +
-                  '</div>' +
+                  '<div style="font-size:13.5px; font-weight:700; color:#141311; margin-bottom:8px;">How to fix this</div>' +
+                  '<ul style="margin:0 0 22px 0; padding-left:18px; font-size:13.5px; line-height:1.6; color:#332F2A;">' +
+                    '<li style="margin-bottom:6px;"><strong>Already paid?</strong> Send your payment screenshot and 12-digit UTR to our desk on WhatsApp so we can verify it manually.</li>' +
+                    '<li><strong>Not paid yet?</strong> Open your registration link on the portal, complete the UPI payment, and submit your UTR.</li>' +
+                  '</ul>' +
 
-                  '<!-- Action Buttons -->' +
-                  '<div style="margin-bottom:20px;">' +
-                    '<a href="' + rejectWaUrl + '" target="_blank" style="display:inline-block; padding:12px 22px; background-color:#25D366; color:#ffffff; font-size:13px; font-weight:700; text-decoration:none; border-radius:6px; margin-right:8px; margin-bottom:8px;">WhatsApp Payment Screenshot to Desk ↗</a>' +
-                    '<a href="' + (d.portalUrl || SITE_URL) + '" target="_blank" style="display:inline-block; padding:12px 20px; background-color:#0f172a; color:#ffffff; font-size:13px; font-weight:700; text-decoration:none; border-radius:6px; margin-bottom:8px;">Check / Pay on Portal ↗</a>' +
-                  '</div>' +
+                  '<!-- Primary Action + Quiet Secondary Link -->' +
+                  '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:6px;">' +
+                    '<tr>' +
+                      '<td style="padding-right:16px;">' +
+                        '<a href="' + (d.portalUrl || SITE_URL) + '" target="_blank" style="display:inline-block; padding:12px 22px; background-color:#8A6208; color:#FFFFFF; font-size:13.5px; font-weight:600; text-decoration:none; border-radius:4px;">Check or pay on portal</a>' +
+                      '</td>' +
+                      '<td>' +
+                        '<a href="' + rejectWaUrl + '" target="_blank" style="display:inline-block; padding:10px 0; font-size:13.5px; font-weight:500; color:#141311; text-decoration:underline;">Send screenshot on WhatsApp</a>' +
+                      '</td>' +
+                    '</tr>' +
+                  '</table>' +
 
-                  '<!-- Custom Signature -->' +
                   buildEmailSignatureHtml_() +
                 '</td>' +
               '</tr>' +
@@ -717,6 +726,8 @@ function buildPassPdfBlob_(d) {
 function buildPassPdfHtml_(d) {
   var passLiveUrl = buildPassUrl_(d.ref);
   var qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=0&data=' + encodeURIComponent(passLiveUrl);
+  var cleanTeam = formatTeamNames_(d.team);
+  var cleanAcc = formatAccommodation_(d.accommodation);
 
   return (
     '<!DOCTYPE html>' +
@@ -726,24 +737,24 @@ function buildPassPdfHtml_(d) {
       '<title>ASCEND \'26 Delegate Pass - ' + esc_(d.ref) + '</title>' +
       '<style>' +
         '@page { size: A4 portrait; margin: 12mm 14mm; }' +
-        'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:#0f172a; background:#ffffff; margin:0; padding:0; font-size:12px; line-height:1.45; }' +
-        '.pass-container { border: 2.5px solid #C89B2B; border-radius: 12px; padding: 22px 24px; background: #ffffff; }' +
-        '.top-header { width: 100%; border-bottom: 2px solid #E6BE53; padding-bottom: 12px; margin-bottom: 14px; }' +
-        '.dept-title { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; letter-spacing: 1px; }' +
-        '.main-title { font-size: 26px; font-weight: 900; color: #9E7312; letter-spacing: 2px; margin: 3px 0 0 0; line-height: 1.1; }' +
-        '.sub-title { font-size: 12px; font-weight: 700; color: #0f172a; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }' +
-        '.badge-verified { display: inline-block; background-color: #ecfdf5; border: 1.5px solid #059669; color: #065f46; font-size: 11px; font-weight: 800; padding: 5px 12px; border-radius: 6px; letter-spacing: 1px; text-transform: uppercase; }' +
-        '.pass-grid { width: 100%; border-collapse: collapse; margin-bottom: 14px; }' +
-        '.pass-grid td { padding: 6px 8px; vertical-align: top; font-size: 11.5px; border-bottom: 1px solid #f1f5f9; }' +
-        '.col-label { width: 28%; font-weight: 700; color: #64748b; text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.5px; }' +
-        '.col-value { font-weight: 600; color: #0f172a; }' +
-        '.ref-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }' +
-        '.ref-num { font-size: 22px; font-weight: 900; color: #B45309; font-family: monospace; letter-spacing: 2px; }' +
-        '.instructions-box { background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 14px; font-size: 10.5px; color: #78350f; line-height: 1.5; margin-top: 12px; }' +
-        '.instructions-box h4 { margin: 0 0 4px 0; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #92400e; }' +
+        'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:#141311; background:#ffffff; margin:0; padding:0; font-size:12px; line-height:1.45; }' +
+        '.pass-container { border: 1.5px solid #8A6208; border-radius: 6px; padding: 24px 26px; background: #ffffff; }' +
+        '.top-header { width: 100%; border-bottom: 1.5px solid #DDD6C8; padding-bottom: 14px; margin-bottom: 16px; }' +
+        '.dept-title { font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: #524E46; letter-spacing: 0.9px; }' +
+        '.main-title { font-size: 26px; font-weight: 800; color: #141311; letter-spacing: 1px; margin: 3px 0 0 0; line-height: 1.1; }' +
+        '.sub-title { font-size: 11px; font-weight: 600; color: #8A6208; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 3px; }' +
+        '.badge-verified { display: inline-block; border: 1.5px solid #065F46; color: #065F46; font-size: 10.5px; font-weight: 700; padding: 5px 11px; border-radius: 4px; letter-spacing: 0.8px; text-transform: uppercase; white-space: nowrap; }' +
+        '.pass-grid { width: 100%; border-collapse: collapse; margin-bottom: 16px; }' +
+        '.pass-grid td { padding: 7px 6px; vertical-align: top; font-size: 11.5px; border-bottom: 1px solid #EDE8DE; }' +
+        '.col-label { width: 28%; font-weight: 700; color: #524E46; text-transform: uppercase; font-size: 9.5px; letter-spacing: 0.5px; }' +
+        '.col-value { font-weight: 600; color: #141311; }' +
+        '.ref-box { border: 1px solid #DDD6C8; background: #FAF7F2; border-radius: 4px; padding: 12px 16px; }' +
+        '.ref-num { font-size: 22px; font-weight: 800; color: #8A6208; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1.5px; margin-top: 2px; }' +
+        '.instructions-box { border-top: 1px solid #DDD6C8; padding-top: 12px; font-size: 10.5px; color: #332F2A; line-height: 1.55; margin-top: 14px; }' +
+        '.instructions-box h4 { margin: 0 0 6px 0; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #141311; }' +
         '.instructions-box ol { margin: 0; padding-left: 16px; }' +
-        '.instructions-box li { margin-bottom: 2px; }' +
-        '.footer-sign { width: 100%; border-top: 1.5px solid #e2e8f0; margin-top: 18px; padding-top: 10px; font-size: 10px; color: #64748b; }' +
+        '.instructions-box li { margin-bottom: 3px; }' +
+        '.footer-sign { width: 100%; border-top: 1px solid #DDD6C8; margin-top: 18px; padding-top: 10px; font-size: 10px; color: #524E46; }' +
       '</style>' +
     '</head>' +
     '<body>' +
@@ -754,65 +765,65 @@ function buildPassPdfHtml_(d) {
               '<img src="' + LOGO_IMG_URL + '" width="42" height="42" style="width:42px; height:42px; border-radius:6px; display:block;" alt="ASCEND \'26" />' +
             '</td>' +
             '<td style="vertical-align:middle;">' +
-              '<div class="dept-title">Department of Commerce and Management Studies • University of Calicut</div>' +
+              '<div class="dept-title">Department of Commerce and Management Studies &middot; University of Calicut</div>' +
               '<div class="main-title">ASCEND \'26</div>' +
               '<div class="sub-title">27th National Level Management Fest</div>' +
             '</td>' +
-            '<td align="right" valign="top">' +
-              '<div class="badge-verified">✓ CONFIRMED DELEGATE PASS</div>' +
+            '<td align="right" valign="middle" style="white-space:nowrap;">' +
+              '<div class="badge-verified">CONFIRMED PASS</div>' +
             '</td>' +
           '</tr>' +
         '</table>' +
 
-        '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;">' +
+        '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:14px;">' +
           '<tr>' +
-            '<td valign="middle" style="width:72%;">' +
+            '<td valign="middle" style="width:74%;">' +
               '<div class="ref-box">' +
-                '<div style="font-size:9.5px; text-transform:uppercase; letter-spacing:1px; color:#64748b; font-weight:700;">Official Reference ID</div>' +
+                '<div style="font-size:9.5px; text-transform:uppercase; letter-spacing:0.9px; color:#524E46; font-weight:700;">Reference ID</div>' +
                 '<div class="ref-num">' + esc_(d.ref) + '</div>' +
               '</div>' +
             '</td>' +
             '<td align="right" valign="middle" style="padding-left:14px;">' +
-              '<img src="' + qrCodeUrl + '" width="92" height="92" style="border:1px solid #C89B2B; border-radius:6px; padding:3px; background:#fff; display:block;" alt="QR Code" />' +
-              '<div style="font-size:8.5px; color:#64748b; text-align:center; margin-top:3px;">Scan to Verify</div>' +
+              '<img src="' + qrCodeUrl + '" width="92" height="92" style="border:1px solid #DDD6C8; border-radius:4px; padding:3px; background:#fff; display:block;" alt="QR Code" />' +
+              '<div style="font-size:8.5px; color:#524E46; text-align:center; margin-top:3px;">Scan to verify</div>' +
             '</td>' +
           '</tr>' +
         '</table>' +
 
         '<table class="pass-grid" cellpadding="0" cellspacing="0">' +
-          '<tr><td class="col-label">Lead Delegate</td><td class="col-value" style="font-size:13px; font-weight:800; color:#0f172a;">' + esc_(d.name) + '</td></tr>' +
-          '<tr><td class="col-label">Institution / College</td><td class="col-value">' + esc_(d.college) + '</td></tr>' +
+          '<tr><td class="col-label">Lead Delegate</td><td class="col-value" style="font-size:13px; font-weight:700;">' + esc_(d.name) + '</td></tr>' +
+          '<tr><td class="col-label">Institution</td><td class="col-value">' + esc_(d.college) + '</td></tr>' +
           (d.program ? '<tr><td class="col-label">Program &amp; Year</td><td class="col-value">' + esc_(d.program) + (d.year ? ' (' + esc_(d.year) + ')' : '') + '</td></tr>' : '') +
-          '<tr><td class="col-label">Mobile &amp; Email</td><td class="col-value">' + esc_(d.phone) + ' &nbsp;|&nbsp; ' + esc_(d.email) + '</td></tr>' +
-          '<tr><td class="col-label">Registered Event(s)</td><td class="col-value" style="font-weight:700; color:#9E7312;">' + esc_(d.events) + '</td></tr>' +
-          (d.team ? '<tr><td class="col-label">Team Members</td><td class="col-value">' + esc_(d.team) + '</td></tr>' : '') +
-          '<tr><td class="col-label">Registration Fee</td><td class="col-value" style="font-weight:800; color:#059669;">₹' + esc_(d.fee) + ' (Verified &amp; Paid)</td></tr>' +
-          (d.utr ? '<tr><td class="col-label">UPI Transaction UTR</td><td class="col-value" style="font-family:monospace;">' + esc_(d.utr) + '</td></tr>' : '') +
-          (d.accommodation ? '<tr><td class="col-label">Campus Accommodation</td><td class="col-value">' + esc_(d.accommodation) + '</td></tr>' : '') +
-          '<tr><td class="col-label">Event Dates</td><td class="col-value">' + esc_(EVENT_DATES_TEXT) + '</td></tr>' +
-          '<tr><td class="col-label">Event Venue</td><td class="col-value">' + esc_(VENUE_TEXT) + '</td></tr>' +
+          '<tr><td class="col-label">Email</td><td class="col-value">' + esc_(d.email) + '</td></tr>' +
+          '<tr><td class="col-label">Event(s)</td><td class="col-value" style="color:#8A6208; font-weight:700;">' + esc_(d.events) + '</td></tr>' +
+          (cleanTeam ? '<tr><td class="col-label">Teammates</td><td class="col-value">' + esc_(cleanTeam) + '</td></tr>' : '') +
+          '<tr><td class="col-label">Registration Fee</td><td class="col-value" style="color:#065F46; font-weight:700;">₹' + esc_(d.fee) + ' (verified)</td></tr>' +
+          (d.utr ? '<tr><td class="col-label">UPI UTR</td><td class="col-value" style="font-family:ui-monospace, SFMono-Regular, Menlo, monospace;">' + esc_(d.utr) + '</td></tr>' : '') +
+          (cleanAcc ? '<tr><td class="col-label">Accommodation</td><td class="col-value">' + esc_(cleanAcc) + '</td></tr>' : '') +
+          '<tr><td class="col-label">Dates</td><td class="col-value">' + esc_(EVENT_DATES_TEXT) + '</td></tr>' +
+          '<tr><td class="col-label">Venue</td><td class="col-value">' + esc_(VENUE_TEXT) + '</td></tr>' +
         '</table>' +
 
         '<div class="instructions-box">' +
-          '<h4>Delegate Guidelines &amp; Entry Requirements:</h4>' +
+          '<h4>Reporting Guidelines</h4>' +
           '<ol>' +
-            '<li><strong>Identification:</strong> Every participant must present this pass (printed or digital) along with their valid College/University Identity Card at the verification counter.</li>' +
-            '<li><strong>Reporting:</strong> Specific event schedules, reporting times, and room allocations will be announced on the official portal (<a href="https://ascend26.vercel.app/" style="color:#92400e; font-weight:700;">ascend26.vercel.app</a>).</li>' +
-            '<li><strong>Dress Code:</strong> Formal / business attire is mandatory for all management competitive arenas.</li>' +
-            '<li><strong>Food &amp; Accommodation:</strong> Complimentary lunch is provided for registered flagship events (excluding Reel Making and E-Football/PES). Complimentary campus stay is provided for outstation delegates who qualify in Day 1 elimination rounds and advance to Day 2. Paid campus stay is available for outstation delegates at ₹100/person.</li>' +
-            '<li><strong>Helpdesk:</strong> For accommodation, travel, or event clarifications, WhatsApp the Desk: <strong>' + esc_(DESK_CONTACT_DISPLAY) + '</strong> (' + esc_(DESK_CONTACT_NAME) + ').</li>' +
+            '<li><strong>ID check:</strong> Bring this pass (printed or digital) along with your valid college ID card to the registration desk.</li>' +
+            '<li><strong>Schedule:</strong> Event timings and room allocations will be posted at <a href="https://ascend26.vercel.app/" style="color:#141311; font-weight:600;">ascend26.vercel.app</a>.</li>' +
+            '<li><strong>Dress code:</strong> Formal / business attire is required for management competitions.</li>' +
+            '<li><strong>Food &amp; stay:</strong> Lunch is included for main events (excluding Reel Making and E-Football/PES). Day 2 campus stay is complimentary for outstation qualifiers; paid stay is ₹100/person.</li>' +
+            '<li><strong>Helpdesk:</strong> WhatsApp <strong>' + esc_(DESK_CONTACT_DISPLAY) + '</strong> (' + esc_(DESK_CONTACT_NAME) + ') for any questions.</li>' +
           '</ol>' +
         '</div>' +
 
         '<table class="footer-sign" cellpadding="0" cellspacing="0" border="0">' +
           '<tr>' +
             '<td valign="bottom" style="width:60%;">' +
-              '<div><strong>Executive Desk Seal:</strong> VERIFIED [Auto-stamped by System]</div>' +
-              '<div style="margin-top:2px; font-size:9px; color:#94a3b8;">Department of Commerce and Management Studies, University of Calicut</div>' +
+              '<div><strong>Status:</strong> Verified by registration desk</div>' +
+              '<div style="margin-top:2px; font-size:9px;">Department of Commerce and Management Studies, University of Calicut</div>' +
             '</td>' +
             '<td align="right" valign="bottom" style="width:40%;">' +
-              '<div style="font-weight:700; color:#0f172a;">Executive Organizing Committee</div>' +
-              '<div style="font-size:9.5px; color:#C89B2B; font-weight:600;">ASCEND \'26 | DCMS Calicut</div>' +
+              '<div style="font-weight:700; color:#141311;">ASCEND \'26 Desk</div>' +
+              '<div style="font-size:9.5px; color:#8A6208;">dcms.ascend26@gmail.com</div>' +
             '</td>' +
           '</tr>' +
         '</table>' +
