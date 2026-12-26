@@ -315,32 +315,7 @@
 
   const homeEventsList = document.getElementById('homeEventsList');
   if (homeEventsList && typeof EVENTS_DATA !== 'undefined') {
-    homeEventsList.innerHTML = EVENTS_DATA.map((ev, idx) => {
-      const num = String(idx + 1).padStart(2, '0');
-      const feeText = ev.maxTeam > 1 ? `₹${ev.fee}/person (₹${ev.fee * ev.maxTeam} team)` : `₹${ev.fee}`;
-      const hookText = ev.desc || 'TODO: one-line hook';
-      return `
-        <article class="surface-card surface-card-lift p-5 sm:p-6 flex flex-col justify-between gap-4">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="font-display text-sm font-extrabold tabular-nums" style="color: var(--text-muted);">${num}</span>
-              <span class="badge-secondary">${ev.category}</span>
-            </div>
-            <h3 class="font-display text-xl font-bold leading-snug">${ev.title}</h3>
-            <p class="text-sm mt-1.5 leading-relaxed" style="color: var(--text-secondary);">${hookText}</p>
-          </div>
-          <div class="pt-3 border-t flex items-center justify-between gap-3" style="border-color: var(--border-subtle);">
-            <div class="text-xs leading-snug">
-              <div class="font-semibold" style="color: var(--text-primary);">${ev.format}</div>
-              <div class="mt-0.5" style="color: var(--text-muted);">${feeText}</div>
-            </div>
-            <a href="register.html?event=${encodeURIComponent(ev.id)}" class="btn-outline px-4 py-2.5 min-h-[44px] inline-flex items-center text-xs sm:text-sm font-semibold whitespace-nowrap">
-              Register →
-            </a>
-          </div>
-        </article>
-      `;
-    }).join('');
+    homeEventsList.innerHTML = renderHomeEventsList(EVENTS_DATA);
   }
 
   const homeFaqList = document.getElementById('homeFaqList');
@@ -406,7 +381,7 @@
           const totalTeamFee = ev.fee * ev.maxTeam;
           const feeLabel = ev.maxTeam > 1 ? `₹${ev.fee} / person (₹${totalTeamFee} team)` : `₹${ev.fee}`;
           return `
-            <article class="surface-card p-6 flex flex-col justify-between ${isFeatured ? 'md:col-span-2 lg:col-span-3' : ''}">
+            <article id="event-${ev.id}" class="surface-card p-6 flex flex-col justify-between ${isFeatured ? 'md:col-span-2 lg:col-span-3' : ''}">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-3">
                   <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider" style="color: var(--gold-primary);">

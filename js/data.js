@@ -439,3 +439,38 @@ const PAST_SPONSORS = [
   { name: 'Canine Heaven', logo: 'assets/sponsors/canine-heaven.png' },
   { name: 'Real Ice', logo: 'assets/sponsors/real-ice.png' }
 ];
+
+
+/* Compact home-page event list. Used at runtime (app.js) and at build time (scripts/build.mjs)
+   so the event names are present in the static HTML for search engines. */
+function renderHomeEventsList(events) {
+  const groups = ['Management', 'Non-Management'];
+  const teamLabel = (ev) =>
+    ev.maxTeam > 1
+      ? (ev.minTeam && ev.minTeam !== ev.maxTeam ? `Team of ${ev.minTeam}\u2013${ev.maxTeam}` : `Team of ${ev.maxTeam}`)
+      : 'Individual';
+  const feeLabel = (ev) => (ev.maxTeam > 1 ? `\u20B9${ev.fee}/person` : `\u20B9${ev.fee}`);
+  return groups
+    .map((g) => {
+      const items = events.filter((ev) => ev.category === g);
+      if (!items.length) return '';
+      const rows = items
+        .map(
+          (ev) => `
+        <li>
+          <a href="events.html#event-${ev.id}" class="home-event-row">
+            <span class="home-event-name">${ev.title}</span>
+            <span class="home-event-meta">${teamLabel(ev)} <span aria-hidden="true">\u00B7</span> <strong>${feeLabel(ev)}</strong></span>
+          </a>
+        </li>`
+        )
+        .join('');
+      return `
+      <div class="home-event-group">
+        <h3 class="home-event-group-title">${g} (${items.length})</h3>
+        <ul class="home-event-list">${rows}
+        </ul>
+      </div>`;
+    })
+    .join('');
+}

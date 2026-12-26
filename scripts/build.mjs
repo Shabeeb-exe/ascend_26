@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import vm from 'vm';
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, 'src');
@@ -92,8 +93,16 @@ const EVENT_JSON_LD = `<script type="application/ld+json">
 }
 </script>`;
 
+const dataSandbox = {};
+vm.createContext(dataSandbox);
+vm.runInContext(
+  fs.readFileSync(path.join(ROOT, 'js', 'data.js'), 'utf8') + '\n;this.__out = { EVENTS_DATA, renderHomeEventsList };',
+  dataSandbox
+);
+const HOME_EVENTS_HTML = dataSandbox.__out.renderHomeEventsList(dataSandbox.__out.EVENTS_DATA);
+
 for (const page of PAGES) {
-  const mainHtml = fs.readFileSync(path.join(PAGES_DIR, page.file), 'utf8');
+  const mainHtml = fs.readFileSync(path.join(PAGES_DIR, page.file), 'utf8').replaceAll('{{HOME_EVENTS_LIST}}', HOME_EVENTS_HTML);
   const activeAttr = (key) => (page.nav === key ? ' aria-current="page" class="nav-link is-active"' : ' class="nav-link"');
 
   const header = headerTpl
