@@ -60,6 +60,8 @@
   function applyTheme(theme) {
     htmlEl.setAttribute('data-theme', theme);
     try { localStorage.setItem('ascend26_theme', theme); } catch (err) {}
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#11100E' : '#FAF7F2');
     if (sunIcon && moonIcon) {
       if (theme === 'dark') {
         sunIcon.classList.remove('hidden');
@@ -71,13 +73,13 @@
     }
   }
 
-  let savedTheme = 'dark';
-  try { savedTheme = localStorage.getItem('ascend26_theme') || 'dark'; } catch (err) {}
+  let savedTheme = 'light';
+  try { savedTheme = localStorage.getItem('ascend26_theme') || 'light'; } catch (err) {}
   applyTheme(savedTheme);
 
   if (themeBtn) {
     themeBtn.addEventListener('click', () => {
-      const current = htmlEl.getAttribute('data-theme') || 'dark';
+      const current = htmlEl.getAttribute('data-theme') || 'light';
       applyTheme(current === 'dark' ? 'light' : 'dark');
     });
   }
