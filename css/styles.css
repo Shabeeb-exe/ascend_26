@@ -851,3 +851,8 @@ body.print-status #registrationPassSection { display: none !important; }
 .home-event-meta { font-size: 0.875rem; color: var(--text-secondary); }
 .home-event-meta strong { color: var(--text-primary); font-weight: 700; }
 #main-content [id^="event-"] { scroll-margin-top: 88px; }
+
+/* Keep team/fee on the same line as the event name; long names wrap instead */
+.home-event-row { flex-wrap: nowrap; align-items: center; }
+.home-event-name { flex: 1 1 auto; min-width: 0; }
+.home-event-meta { white-space: nowrap; flex: 0 0 auto; }
