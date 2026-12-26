@@ -396,6 +396,8 @@ select.input-field option {
 
 .marquee-track-1 { animation: sponsorScroll 36s linear infinite; }
 .marquee-track-2 { animation: sponsorScrollReverse 40s linear infinite; }
+.marquee-track-3 { animation: sponsorScroll 44s linear infinite; }
+.marquee-track-4 { animation: sponsorScrollReverse 38s linear infinite; }
 .marquee-track:hover { animation-play-state: paused; }
 
 @keyframes sponsorScroll {
@@ -586,7 +588,7 @@ select.input-field option {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  .marquee-track, .marquee-track-1, .marquee-track-2,
+  .marquee-track, .marquee-track-1, .marquee-track-2, .marquee-track-3, .marquee-track-4,
   .hero-collage-track, .hero-collage-track--reverse, .status-pulse-dot {
     animation: none !important;
   }

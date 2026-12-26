@@ -346,35 +346,34 @@
     ).join('');
   }
 
-  // ---- SPONSORS MARQUEE & GRID ----
-  const track1 = document.getElementById('sponsorsMarqueeTrack1');
-  const track2 = document.getElementById('sponsorsMarqueeTrack2');
-  if (track1 && track2 && typeof PAST_SPONSORS !== 'undefined') {
+  // ---- SPONSORS MARQUEE (4 ROWS) & GRID ----
+  const tracks = [
+    document.getElementById('sponsorsMarqueeTrack1'),
+    document.getElementById('sponsorsMarqueeTrack2'),
+    document.getElementById('sponsorsMarqueeTrack3'),
+    document.getElementById('sponsorsMarqueeTrack4')
+  ];
+  if (tracks[0] && typeof PAST_SPONSORS !== 'undefined') {
     const buildPill = (sp) => `
       <div class="sponsor-pill" title="${sp.name}">
         <div class="sponsor-logo-plate">
           <img src="${sp.logo}" alt="${sp.name}" loading="lazy" />
         </div>
-        <span class="text-xs font-semibold whitespace-nowrap">${sp.name}</span>
+        <span class="text-sm sm:text-xs font-semibold whitespace-nowrap">${sp.name}</span>
       </div>
     `;
-    const half = Math.ceil(PAST_SPONSORS.length / 2);
-    const row1 = PAST_SPONSORS.slice(0, half);
-    const row2 = PAST_SPONSORS.slice(half);
-    track1.innerHTML = row1.map(buildPill).join('') + row1.map(buildPill).join('');
-    track2.innerHTML = row2.map(buildPill).join('') + row2.map(buildPill).join('');
-  }
-
-  const sponsorsMobileGrid = document.getElementById('sponsorsMobileGrid');
-  if (sponsorsMobileGrid && typeof PAST_SPONSORS !== 'undefined') {
-    sponsorsMobileGrid.innerHTML = PAST_SPONSORS.map(
-      (sp) => `
-        <div class="sponsor-mobile-card" title="${sp.name}">
-          <img src="${sp.logo}" alt="${sp.name}" loading="lazy" width="24" height="24" />
-          <span class="text-sm font-medium leading-tight truncate">${sp.name}</span>
-        </div>
-      `
-    ).join('');
+    const activeTracks = tracks.filter(Boolean);
+    const chunkCount = activeTracks.length;
+    const baseSize = Math.floor(PAST_SPONSORS.length / chunkCount);
+    const extra = PAST_SPONSORS.length % chunkCount;
+    let offset = 0;
+    activeTracks.forEach((trackEl, i) => {
+      const size = baseSize + (i < extra ? 1 : 0);
+      const row = PAST_SPONSORS.slice(offset, offset + size);
+      offset += size;
+      const html = row.map(buildPill).join('');
+      trackEl.innerHTML = html + html;
+    });
   }
 
   const sponsorsGrid = document.getElementById('sponsorsGrid');
