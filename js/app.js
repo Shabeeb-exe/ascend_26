@@ -96,13 +96,22 @@
   if (typeof SITE_CONFIG !== 'undefined') {
     document.querySelectorAll('[data-config-ig]').forEach((el) => {
       if (SITE_CONFIG.instagramUrl) {
-        el.innerHTML = `<a href="${SITE_CONFIG.instagramUrl}" target="_blank" rel="noopener noreferrer" class="underline">${SITE_CONFIG.instagramHandle}</a>`;
+        if (el.tagName === 'A') {
+          el.setAttribute('href', SITE_CONFIG.instagramUrl);
+          el.textContent = SITE_CONFIG.instagramHandle;
+        } else {
+          el.innerHTML = `<a href="${SITE_CONFIG.instagramUrl}" target="_blank" rel="noopener noreferrer" class="underline inline-flex items-center min-h-[44px]">${SITE_CONFIG.instagramHandle}</a>`;
+        }
       } else {
         el.textContent = SITE_CONFIG.instagramHandle || 'TODO: @ascend-instagram';
       }
     });
     document.querySelectorAll('[data-config-email]').forEach((el) => {
-      el.textContent = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.email) || 'TODO: official ASCEND email';
+      const email = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.email) || 'TODO: official ASCEND email';
+      if (el.tagName === 'A' && email.includes('@') && !email.startsWith('TODO')) {
+        el.setAttribute('href', 'mailto:' + email);
+      }
+      el.textContent = email;
     });
     document.querySelectorAll('[data-config-phone]').forEach((el) => {
       el.textContent = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.phone) || 'TODO: official contact phone';
@@ -324,7 +333,7 @@
   if (homeFaqList && typeof FAQ_DATA !== 'undefined') {
     homeFaqList.innerHTML = FAQ_DATA.map(
       (item) => `
-        <details class="py-4 group">
+        <details class="py-2 sm:py-4 group">
           <summary class="flex items-center justify-between gap-4 cursor-pointer font-semibold text-sm sm:text-base min-h-[44px] list-none">
             <span>${item.q}</span>
             <svg class="w-4 h-4 flex-shrink-0 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -354,6 +363,18 @@
     const row2 = PAST_SPONSORS.slice(half);
     track1.innerHTML = row1.map(buildPill).join('') + row1.map(buildPill).join('');
     track2.innerHTML = row2.map(buildPill).join('') + row2.map(buildPill).join('');
+  }
+
+  const sponsorsMobileGrid = document.getElementById('sponsorsMobileGrid');
+  if (sponsorsMobileGrid && typeof PAST_SPONSORS !== 'undefined') {
+    sponsorsMobileGrid.innerHTML = PAST_SPONSORS.map(
+      (sp) => `
+        <div class="sponsor-mobile-card" title="${sp.name}">
+          <img src="${sp.logo}" alt="${sp.name}" loading="lazy" width="24" height="24" />
+          <span class="text-sm font-medium leading-tight truncate">${sp.name}</span>
+        </div>
+      `
+    ).join('');
   }
 
   const sponsorsGrid = document.getElementById('sponsorsGrid');

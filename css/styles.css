@@ -680,12 +680,20 @@ select.input-field option {
   gap: 0.75rem;
   transform: rotate(-45deg);
   transform-origin: center center;
-  opacity: 0.42;
+  opacity: 0.50;
   pointer-events: none;
   user-select: none;
 }
 [data-theme="dark"] .hero-collage-stage {
-  opacity: 0.45;
+  opacity: 0.55;
+}
+@media (min-width: 640px) {
+  .hero-collage-stage {
+    opacity: 0.42;
+  }
+  [data-theme="dark"] .hero-collage-stage {
+    opacity: 0.45;
+  }
 }
 
 .hero-collage-track {
@@ -724,27 +732,87 @@ select.input-field option {
 .hero-photo-scrim {
   background: linear-gradient(
     90deg,
-    rgba(250, 247, 242, 0.80) 0%,
-    rgba(250, 247, 242, 0.62) 55%,
-    rgba(250, 247, 242, 0.45) 100%
+    rgba(250, 247, 242, 0.58) 0%,
+    rgba(250, 247, 242, 0.44) 55%,
+    rgba(250, 247, 242, 0.34) 100%
   );
 }
 [data-theme="dark"] .hero-photo-scrim {
   background: linear-gradient(
     90deg,
-    rgba(17, 16, 14, 0.74) 0%,
-    rgba(17, 16, 14, 0.56) 55%,
-    rgba(17, 16, 14, 0.38) 100%
+    rgba(17, 16, 14, 0.54) 0%,
+    rgba(17, 16, 14, 0.40) 55%,
+    rgba(17, 16, 14, 0.30) 100%
   );
+}
+@media (min-width: 640px) {
+  .hero-photo-scrim {
+    background: linear-gradient(
+      90deg,
+      rgba(250, 247, 242, 0.80) 0%,
+      rgba(250, 247, 242, 0.62) 55%,
+      rgba(250, 247, 242, 0.45) 100%
+    );
+  }
+  [data-theme="dark"] .hero-photo-scrim {
+    background: linear-gradient(
+      90deg,
+      rgba(17, 16, 14, 0.74) 0%,
+      rgba(17, 16, 14, 0.56) 55%,
+      rgba(17, 16, 14, 0.38) 100%
+    );
+  }
+}
+
+.hero-text-panel {
+  background: rgba(250, 247, 242, 0.86);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+[data-theme="dark"] .hero-text-panel {
+  background: rgba(17, 16, 14, 0.82);
+}
+@media (min-width: 640px) {
+  .hero-text-panel,
+  [data-theme="dark"] .hero-text-panel {
+    background: transparent;
+    padding: 0;
+  }
 }
 
 .hero-snapshot-card {
   background: var(--bg-card-solid);
   border: 1px solid var(--border-subtle);
   border-radius: 14px;
-  padding: 24px;
+  padding: 16px;
   width: 100%;
   max-width: 400px;
+}
+@media (min-width: 640px) {
+  .hero-snapshot-card {
+    padding: 24px;
+  }
+}
+
+.sponsor-mobile-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 4px 7px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.sponsor-mobile-card img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+  background: #FFFFFF;
+  border-radius: 4px;
+  padding: 2px;
 }
 
 .badge-secondary {
