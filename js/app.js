@@ -252,15 +252,16 @@
         snapFeeLineEl.textContent = `Entry from ₹${minFee} per person`;
       }
     }
-    if (snapRegBtnEl) {
-      const closedByTime = SITE_CONFIG.registrationClosesAt && Date.now() > new Date(SITE_CONFIG.registrationClosesAt).getTime();
-      const isOpen = SITE_CONFIG.registrationOpen !== false && !closedByTime;
-      if (!isOpen) {
-        snapRegBtnEl.textContent = 'Registration closed';
-        snapRegBtnEl.removeAttribute('href');
-        snapRegBtnEl.setAttribute('aria-disabled', 'true');
-        snapRegBtnEl.classList.add('opacity-60', 'pointer-events-none');
-      }
+    const closedByTime = SITE_CONFIG.registrationClosesAt && Date.now() > new Date(SITE_CONFIG.registrationClosesAt).getTime();
+    const isOpen = SITE_CONFIG.registrationOpen !== false && !closedByTime;
+    if (!isOpen) {
+      [snapRegBtnEl, document.getElementById('heroRegisterCta')].forEach((btn) => {
+        if (!btn) return;
+        btn.textContent = 'Registration closed';
+        btn.removeAttribute('href');
+        btn.setAttribute('aria-disabled', 'true');
+        btn.classList.add('opacity-60', 'pointer-events-none');
+      });
     }
   }
 
@@ -269,7 +270,8 @@
     if (PAGE === 'register') {
       mobileRegBar.classList.add('is-hidden');
     } else {
-      const heroCta = document.getElementById('snapRegBtn') || document.getElementById('heroRegisterCta');
+      const heroCtas = [document.getElementById('heroRegisterCta'), document.getElementById('snapRegBtn')];
+      const heroCta = heroCtas.find((el) => el && el.offsetParent !== null) || heroCtas.find(Boolean);
       if (heroCta && typeof IntersectionObserver !== 'undefined') {
         const barObs = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {

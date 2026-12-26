@@ -77,7 +77,7 @@
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 sm:pt-14 sm:pb-16">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
             <div class="lg:col-span-7 space-y-3 sm:space-y-4 hero-stagger">
-              <div class="text-xs font-semibold uppercase tracking-widest" style="color: var(--text-secondary);">
+              <div class="text-xs font-semibold uppercase tracking-wide sm:tracking-widest" style="color: var(--text-secondary);">
                 27th edition · National level management fest
               </div>
               <div>
@@ -88,10 +88,15 @@
                   Rise Higher. Lead Bolder.
                 </p>
               </div>
-              <p class="text-sm sm:text-base leading-relaxed max-w-xl" style="color: var(--text-secondary);">
+              <p class="hidden lg:block text-base leading-relaxed max-w-xl" style="color: var(--text-secondary);">
                 Hosted by the Department of Commerce and Management Studies (DCMS), University of Calicut.
               </p>
-              <div class="pt-1">
+              <div class="lg:hidden pt-1">
+                <a id="heroRegisterCta" href="register.html" class="btn-gold w-full py-3 min-h-[44px] inline-flex items-center justify-center text-sm font-semibold">
+                  Register now
+                </a>
+              </div>
+              <div class="hidden sm:block pt-1">
                 <a href="https://www.instagram.com/ascend__25/" target="_blank" rel="noopener noreferrer" class="btn-outline inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold">
                   <span>@ascend__25 on Instagram</span>
                   <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -101,7 +106,7 @@
               </div>
             </div>
 
-            <div class="lg:col-span-5 flex justify-center lg:justify-end hero-stagger">
+            <div class="lg:col-span-5 flex flex-col items-center lg:items-end hero-stagger">
               <aside class="hero-snapshot-card space-y-3.5" aria-label="Event snapshot">
                 <div class="flex flex-wrap items-center gap-2">
                   <span id="snapDates" class="font-display text-lg font-bold">January 18 &amp; 19, 2027</span>
@@ -145,7 +150,7 @@
                 </div>
 
                 <div class="space-y-1.5 pt-1">
-                  <a id="snapRegBtn" href="register.html" class="btn-gold w-full py-3 min-h-[44px] inline-flex items-center justify-center text-sm font-semibold">
+                  <a id="snapRegBtn" href="register.html" class="btn-gold w-full py-3 min-h-[44px] hidden lg:inline-flex items-center justify-center text-sm font-semibold">
                     Register now
                   </a>
                   <a href="events.html" class="w-full min-h-[44px] inline-flex items-center justify-center text-xs sm:text-sm font-semibold hover:underline" style="color: var(--text-secondary);">
@@ -153,6 +158,9 @@
                   </a>
                 </div>
               </aside>
+              <p class="lg:hidden text-sm leading-relaxed mt-4" style="color: var(--text-secondary);">
+                Hosted by the Department of Commerce and Management Studies (DCMS), University of Calicut.
+              </p>
             </div>
           </div>
         </div>
