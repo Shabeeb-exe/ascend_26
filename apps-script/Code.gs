@@ -328,21 +328,35 @@ function esc_(v) {
   return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/** Extracts valid unique team member emails from the formatted team text, excluding the lead email */
-function extractTeamEmails_(teamStr, leadEmail) {
+/** Extracts unique team members ({ name, email }) from formatted team text, excluding the lead email */
+function extractTeamMembers_(teamStr, leadEmail) {
   if (!teamStr) return [];
-  var matches = String(teamStr).match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
   var result = [];
   var seen = {};
   if (leadEmail) seen[String(leadEmail).trim().toLowerCase()] = true;
-  for (var i = 0; i < matches.length; i++) {
-    var em = String(matches[i]).trim().toLowerCase();
-    if (!seen[em]) {
-      seen[em] = true;
-      result.push(em);
-    }
+
+  var parts = String(teamStr).split(/\s*[;\n\r]+\s*/);
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i].trim();
+    if (!p) continue;
+    var emailMatch = p.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+    if (!emailMatch) continue;
+    var em = String(emailMatch[0]).trim().toLowerCase();
+    if (seen[em]) continue;
+    seen[em] = true;
+    var namePart = p.replace(/^M\d+\s*[:.-]\s*/i, '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+    if (namePart.indexOf('@') !== -1) namePart = '';
+    result.push({ name: namePart, email: em });
   }
   return result;
+}
+
+/** Extracts valid unique team member emails from the formatted team text, excluding the lead email */
+function extractTeamEmails_(teamStr, leadEmail) {
+  var members = extractTeamMembers_(teamStr, leadEmail);
+  var emails = [];
+  for (var i = 0; i < members.length; i++) emails.push(members[i].email);
+  return emails;
 }
 
 function sendDeskEmail_(sh, r) {
@@ -407,9 +421,9 @@ function sendDeskEmail_(sh, r) {
     htmlBody = buildPaymentRejectedEmailHtml_(passData);
   }
 
-  var teamEmails = [];
+  var teamMembers = [];
   if (verdict === 'YES') {
-    teamEmails = extractTeamEmails_(team, to);
+    teamMembers = extractTeamMembers_(team, to);
   }
 
   try {
@@ -424,20 +438,21 @@ function sendDeskEmail_(sh, r) {
 
     var tmSent = 0;
     var quotaLow = false;
-    if (verdict === 'YES' && teamEmails.length > 0) {
+    if (verdict === 'YES' && teamMembers.length > 0) {
       var tmSubject = "ASCEND '26 — You Are Registered (" + ref + ")";
-      var tmHtml = buildTeammateNoticeHtml_(passData);
-      for (var t = 0; t < teamEmails.length; t++) {
+      for (var t = 0; t < teamMembers.length; t++) {
         if (MailApp.getRemainingDailyQuota() < 1) {
           quotaLow = true;
           break;
         }
+        var tmHtml = buildTeammateNoticeHtml_(passData, teamMembers[t].name, attachments.length > 0);
         MailApp.sendEmail({
-          to: teamEmails[t],
+          to: teamMembers[t].email,
           subject: tmSubject,
           htmlBody: tmHtml,
           name: "ASCEND '26 Desk",
-          replyTo: FEST_EMAIL
+          replyTo: FEST_EMAIL,
+          attachments: attachments
         });
         tmSent++;
       }
@@ -476,7 +491,8 @@ function formatAccommodation_(acc) {
   return s;
 }
 
-function buildTeammateNoticeHtml_(d) {
+function buildTeammateNoticeHtml_(d, memberName, hasPdf) {
+  var greeting = memberName ? 'Hi <strong>' + esc_(memberName) + '</strong>, your' : 'Your';
   return (
     '<!DOCTYPE html>' +
     '<html>' +
@@ -488,20 +504,33 @@ function buildTeammateNoticeHtml_(d) {
             '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; background-color:#FFFFFF; border:1px solid #DDD6C8; border-radius:6px; overflow:hidden;">' +
               '<tr>' +
                 '<td style="padding:20px 24px 14px 24px; border-bottom:1px solid #DDD6C8;">' +
-                  '<div style="font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#8A6208;">ASCEND \'26 · DCMS, University of Calicut</div>' +
+                  '<div style="font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#8A6208;">ASCEND \'26 &middot; DCMS, University of Calicut</div>' +
                 '</td>' +
               '</tr>' +
               '<tr>' +
                 '<td style="padding:24px;">' +
                   '<div style="font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#065F46; margin-bottom:8px;">Registration Confirmed</div>' +
                   '<h2 style="margin:0 0 12px 0; font-size:20px; font-weight:700; color:#141311; line-height:1.3;">You are registered for ASCEND \'26</h2>' +
-                  '<p style="margin:0 0 16px 0; font-size:14px; line-height:1.6; color:#332F2A;">Your team from <strong>' + esc_(d.college) + '</strong> is confirmed for <strong>' + esc_(d.events) + '</strong>.</p>' +
-                  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #DDD6C8; border-bottom:1px solid #DDD6C8; margin-bottom:16px; font-size:13px;">' +
-                    '<tr><td style="padding:8px 0; color:#524E46; width:38%;">Reference ID</td><td style="padding:8px 0; font-weight:700; color:#141311; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;">' + esc_(d.ref) + '</td></tr>' +
-                    '<tr style="border-top:1px solid #EDE8DE;"><td style="padding:8px 0; color:#524E46;">Lead delegate</td><td style="padding:8px 0; font-weight:600; color:#141311;">' + esc_(d.name) + '</td></tr>' +
-                    '<tr style="border-top:1px solid #EDE8DE;"><td style="padding:8px 0; color:#524E46;">Dates</td><td style="padding:8px 0; color:#141311;">' + esc_(EVENT_DATES_TEXT) + '</td></tr>' +
+                  '<p style="margin:0 0 18px 0; font-size:14px; line-height:1.6; color:#332F2A;">' + greeting + ' team from <strong>' + esc_(d.college) + '</strong> is confirmed for <strong>' + esc_(d.events) + '</strong>.' + (hasPdf ? ' Your team\'s delegate pass PDF is attached.' : '') + '</p>' +
+                  '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #DDD6C8; border-radius:4px; margin-bottom:18px;">' +
+                    '<tr>' +
+                      '<td style="padding:12px 16px; border-bottom:1px solid #DDD6C8;">' +
+                        '<div style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.9px; color:#524E46; font-weight:700;">Reference ID</div>' +
+                        '<div style="font-size:20px; font-weight:700; color:#8A6208; letter-spacing:1.2px; margin-top:3px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;">' + esc_(d.ref) + '</div>' +
+                      '</td>' +
+                    '</tr>' +
+                    '<tr>' +
+                      '<td style="padding:4px 16px 8px 16px;">' +
+                        '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:13px; color:#141311; border-collapse:collapse;">' +
+                          '<tr><td style="padding:8px 12px 8px 0; color:#524E46; width:36%; border-bottom:1px solid #EDE8DE; vertical-align:top;">Lead delegate</td><td style="padding:8px 0; font-weight:600; border-bottom:1px solid #EDE8DE;">' + esc_(d.name) + '</td></tr>' +
+                          '<tr><td style="padding:8px 12px 8px 0; color:#524E46; border-bottom:1px solid #EDE8DE; vertical-align:top;">Dates</td><td style="padding:8px 0; border-bottom:1px solid #EDE8DE;">' + esc_(EVENT_DATES_TEXT) + '</td></tr>' +
+                          '<tr><td style="padding:8px 12px 8px 0; color:#524E46; vertical-align:top;">Venue</td><td style="padding:8px 0;">' + esc_(VENUE_TEXT) + '</td></tr>' +
+                        '</table>' +
+                      '</td>' +
+                    '</tr>' +
                   '</table>' +
-                  '<p style="margin:0; font-size:13px; line-height:1.55; color:#524E46;">Your lead delegate holds the official pass and QR code. Bring a valid college ID card to the registration desk on arrival.</p>' +
+                  '<p style="margin:0; font-size:13px; line-height:1.55; color:#524E46;">Bring a valid college ID card to the registration desk on arrival.</p>' +
+                  buildEmailSignatureHtml_() +
                 '</td>' +
               '</tr>' +
             '</table>' +
