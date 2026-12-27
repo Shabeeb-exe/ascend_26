@@ -1,0 +1,70 @@
+name: Deploy Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps-script/**'
+      - '.github/workflows/deploy-apps-script.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install clasp
+        run: npm install -g @google/clasp
+
+      - name: Configure clasp credentials
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::error::CLASPRC_JSON secret is missing."
+            exit 1
+          fi
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          chmod 600 "$HOME/.clasprc.json"
+
+      - name: Prepare Apps Script workspace and pull live manifest
+        env:
+          APPS_SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
+        run: |
+          if [ -z "$APPS_SCRIPT_ID" ]; then
+            echo "::error::APPS_SCRIPT_ID secret is missing."
+            exit 1
+          fi
+          mkdir -p /tmp/gas-deploy
+          printf '{"scriptId":"%s","rootDir":"."}\n' "$APPS_SCRIPT_ID" > /tmp/gas-deploy/.clasp.json
+          cd /tmp/gas-deploy
+          clasp pull
+          # Replace only Code.gs/.js while preserving the live appsscript.json manifest
+          rm -f /tmp/gas-deploy/Code.js /tmp/gas-deploy/Code.gs
+          cp "$GITHUB_WORKSPACE/apps-script/Code.gs" /tmp/gas-deploy/Code.gs
+          ls -la /tmp/gas-deploy
+
+      - name: Push code and update live Web App deployment
+        env:
+          APPS_SCRIPT_DEPLOYMENT_ID: ${{ secrets.APPS_SCRIPT_DEPLOYMENT_ID }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$APPS_SCRIPT_DEPLOYMENT_ID" ]; then
+            echo "::error::APPS_SCRIPT_DEPLOYMENT_ID secret is missing."
+            exit 1
+          fi
+          cd /tmp/gas-deploy
+          clasp push --force
+          SHORT_SHA="${COMMIT_SHA:0:7}"
+          clasp deploy -i "$APPS_SCRIPT_DEPLOYMENT_ID" -d "Auto-deploy $SHORT_SHA"
