@@ -26,8 +26,8 @@ const SITE_CONFIG = {
   instagramUrl: 'https://www.instagram.com/ascend__25/',
   publicContact: {
     email: 'dcms.ascend26@gmail.com',
-    phone: 'TODO: official contact phone',
-    name: 'TODO: official contact name'
+    phone: '+91 97440 11164',
+    name: 'Muhammed Shabeeb K T (Sponsorship Lead)'
   },
 
   // ---- Registration switch ----

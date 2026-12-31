@@ -105,21 +105,21 @@
           el.innerHTML = `<a href="${SITE_CONFIG.instagramUrl}" target="_blank" rel="noopener noreferrer" class="underline inline-flex items-center min-h-[44px]">${SITE_CONFIG.instagramHandle}</a>`;
         }
       } else {
-        el.textContent = SITE_CONFIG.instagramHandle || 'TODO: @ascend-instagram';
+        el.textContent = SITE_CONFIG.instagramHandle || '@ascend__25';
       }
     });
     document.querySelectorAll('[data-config-email]').forEach((el) => {
-      const email = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.email) || 'TODO: official ASCEND email';
+      const email = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.email) || 'dcms.ascend26@gmail.com';
       if (el.tagName === 'A' && email.includes('@') && !email.startsWith('TODO')) {
         el.setAttribute('href', 'mailto:' + email);
       }
       el.textContent = email;
     });
     document.querySelectorAll('[data-config-phone]').forEach((el) => {
-      el.textContent = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.phone) || 'TODO: official contact phone';
+      el.textContent = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.phone) || '+91 97440 11164';
     });
     document.querySelectorAll('[data-config-name]').forEach((el) => {
-      el.textContent = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.name) || 'TODO: official contact name';
+      el.textContent = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.name) || 'Organizing Desk';
     });
     document.querySelectorAll('[data-config-sponsor-mailto]').forEach((el) => {
       const em = (SITE_CONFIG.publicContact && SITE_CONFIG.publicContact.email) || '';
