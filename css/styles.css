@@ -926,3 +926,18 @@ body.print-status #registrationPassSection { display: none !important; }
 .home-event-row { flex-wrap: nowrap; align-items: center; }
 .home-event-name { flex: 1 1 auto; min-width: 0; }
 .home-event-meta { white-space: nowrap; flex: 0 0 auto; }
+
+
+/* Pause off-screen motion (class toggled by IntersectionObserver in app.js) */
+.is-offscreen .hero-collage-track,
+.is-offscreen .marquee-track { animation-play-state: paused; }
+
+/* Submit button busy state */
+.btn-gold.is-busy { opacity: 0.85; cursor: progress; }
+.btn-gold.is-busy::before {
+  content: ''; width: 1rem; height: 1rem; border-radius: 9999px;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: btnSpin 0.7s linear infinite; flex: 0 0 auto;
+}
+.btn-gold.is-busy svg { display: none; }
+@keyframes btnSpin { to { transform: rotate(360deg); } }

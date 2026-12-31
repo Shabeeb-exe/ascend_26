@@ -276,6 +276,14 @@
     }
   }
 
+  // Pause moving collage / sponsor strips while they are off-screen (saves CPU and battery)
+  if (typeof IntersectionObserver !== 'undefined') {
+    const motionObs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => entry.target.classList.toggle('is-offscreen', !entry.isIntersecting));
+    }, { rootMargin: '80px 0px' });
+    document.querySelectorAll('.hero-collage-stage, .marquee-wrapper').forEach((el) => motionObs.observe(el));
+  }
+
   const mobileRegBar = document.getElementById('mobileRegisterBar');
   if (mobileRegBar) {
     if (PAGE === 'register') {
@@ -682,7 +690,7 @@
   }
 
   function syncToSheet(payload) {
-    fetch(SITE_CONFIG.sheetEndpoint, {
+    return fetch(SITE_CONFIG.sheetEndpoint, {
       method: 'POST',
       mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1339,8 +1347,28 @@
     });
   });
 
+  let regSubmitting = false;
+  function setSubmitBusy(busy) {
+    const btn = document.getElementById('regSubmitBtn');
+    if (!btn) return;
+    const label = btn.querySelector('span');
+    if (busy) {
+      btn.dataset.label = label ? label.textContent : '';
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.classList.add('is-busy');
+      if (label) label.textContent = 'Saving your registration\u2026';
+    } else {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.classList.remove('is-busy');
+      if (label && btn.dataset.label) label.textContent = btn.dataset.label;
+    }
+  }
+
   delegateRegForm.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (regSubmitting) return;
     if (!registrationIsOpen()) {
       applyRegistrationState();
       return;
@@ -1612,20 +1640,33 @@
     }
 
     setSyncNotice('ok');
-    syncToSheet(sheetPayloadOf(lastPayload));
-    rememberRegistration(latestRefId, phone);
-    document.getElementById('chkRef').value = latestRefId;
-    document.getElementById('chkPhone').value = phone;
+    regSubmitting = true;
+    setSubmitBusy(true);
+    const savedRef = latestRefId;
+    const savedFee = totalFee;
+    const revealPass = () => {
+      regSubmitting = false;
+      setSubmitBusy(false);
+      rememberRegistration(savedRef, phone);
+      document.getElementById('chkRef').value = savedRef;
+      document.getElementById('chkPhone').value = phone;
 
-    document.getElementById('registrationPassSection').classList.remove('is-hidden');
-    document.getElementById('registrationPassSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    showToast('Registration saved as ' + latestRefId + '. Total Fee: ₹' + totalFee);
+      document.getElementById('registrationPassSection').classList.remove('is-hidden');
+      document.getElementById('registrationPassSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast('Registration saved as ' + savedRef + '. Total Fee: \u20B9' + savedFee);
+    };
+    // Wait for the save to be sent (max 10s) so the button shows progress and cannot be double-tapped.
+    Promise.race([
+      syncToSheet(sheetPayloadOf(lastPayload)),
+      new Promise((resolve) => setTimeout(resolve, 10000))
+    ]).then(revealPass, revealPass);
   });
 
   // ---- Payment confirmation button ----
   const confirmPaymentBtn = document.getElementById('confirmPaymentDoneBtn');
   if (confirmPaymentBtn) {
     confirmPaymentBtn.addEventListener('click', () => {
+      if (confirmPaymentBtn.dataset.busy === '1') return;
       const utrEl = document.getElementById('utrInput');
       const utr = utrEl ? utrEl.value.replace(/\s/g, '') : '';
       if (utr && !/^\d{12}$/.test(utr)) {
@@ -1650,7 +1691,8 @@
           lastPayload.__wa = lastPayload.__wa.replace('UTR / Txn ID: (see screenshot)', utr ? 'UTR / Txn ID: ' + utr : 'UTR / Txn ID: (see screenshot)');
         }
         persistLastPayload(lastPayload);
-        syncToSheet(sheetPayloadOf(lastPayload));
+        confirmPaymentBtn.dataset.busy = '1';
+        syncToSheet(sheetPayloadOf(lastPayload)).finally(() => { confirmPaymentBtn.dataset.busy = ''; });
         renderStatus(fallbackStatusFromPayload(lastPayload), true);
       }
 
